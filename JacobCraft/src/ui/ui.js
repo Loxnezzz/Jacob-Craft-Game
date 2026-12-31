@@ -230,6 +230,14 @@ export class UI {
   }
   setFPS(text, show) { this.fpsEl.classList.toggle('hidden', !show); this.fpsEl.textContent = text; }
 
+  // how far a jump on horseback has been gathered (-1: put the bar away)
+  jumpBar(v) {
+    if (!this.jumpEl) { this.jumpEl = el('div', '', this.hud); this.jumpEl.id = 'jumpBar'; el('i', '', this.jumpEl); }
+    this.jumpEl.classList.toggle('on', v >= 0); this.jumpEl.classList.toggle('full', v >= 1);
+    if (v >= 0) this.jumpEl.firstChild.style.width = v * 100 + '%';
+  }
+  notice(text) { this.actionText(text, 3); }
+
   boss(name, frac) {
     if (name === null) { this.bossEl.classList.add('hidden'); return; }
     this.bossEl.classList.remove('hidden');

@@ -65,9 +65,10 @@ export function glide(e, dt) {
 // ---------------------------------------------------------------- what is sent about a creature or thing
 const KEYS = ['hp', 'maxHp', 'hurtT', 'deathT', 'grazeT', 'rearing', 'swipe', 'chargePose', 'slamPose', 'slamArm', 'throwPose', 'jawOpen', 'brace', 'spin', 'gulp', 'rooted', 'dormant', 'awake', 'stunT', 'enraged',
   'riseT', 'leaveT', 'charge', 'groundY', 'lureHp', 'flying', 'flapAmt', 'pitch', 'roll', 'breathing', 'breathingWild', 'angryT', 'fireT', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working',
-  'talking', 'waveT', 'staggerT', 'onGround', 'baby', 'headYaw', 'headPitch', 'trust', 'broken', 'gear', 'fuse', 'sink', 'growT'];
+  'talking', 'waveT', 'staggerT', 'onGround', 'baby', 'headYaw', 'headPitch', 'trust', 'broken', 'gear', 'fuse', 'sink', 'growT',
+  'bank', 'flapT', 'leap', 'loungeT', 'groomT', 'pounceT', 'jumpCharge', 'landT', 'windAnim', 'attackAnim', 'aiming', 'swell', 'staredT', 'screamT', 'hidden', 'flash', 'actN', 'phase2', 'watchedNow', 'closer'];
 // numbers that count down by themselves only matter while they are above zero, and roughly
-const COARSE = new Set(['angryT', 'stunT', 'fireT', 'waveT', 'grazeT', 'staggerT', 'fuse', 'groundY']);
+const COARSE = new Set(['angryT', 'stunT', 'fireT', 'waveT', 'grazeT', 'staggerT', 'fuse', 'groundY', 'flapT', 'loungeT', 'groomT']);
 const REST = { deathT: -1 };
 export function readState(e) {
   let o = null;
@@ -85,7 +86,7 @@ export function readState(e) {
   if (e.rider || e.leased) (o || (o = {})).ridden = 1;
   return o;
 }
-const FLAGS = new Set(['rooted', 'dormant', 'awake', 'enraged', 'flying', 'breathing', 'breathingWild', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working', 'talking', 'onGround', 'baby', 'broken']);
+const FLAGS = new Set(['rooted', 'dormant', 'awake', 'enraged', 'flying', 'breathing', 'breathingWild', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working', 'talking', 'onGround', 'baby', 'broken', 'aiming', 'hidden', 'phase2']);
 export function writeState(e, o) {
   o = o && typeof o === 'object' ? o : {};
   let remodel = false;
@@ -94,7 +95,7 @@ export function writeState(e, o) {
     const v = num(o[k], REST[k] ?? 0);
     if (k === 'headYaw' || k === 'headPitch') { e['_' + k] = v; continue; }
     const nv = FLAGS.has(k) ? !!v : v;
-    if ((k === 'sheared' || k === 'saddled' || k === 'baby') && !!e[k] !== nv) remodel = true;
+    if ((k === 'sheared' || k === 'saddled' || k === 'baby' || k === 'tamed') && !!e[k] !== nv) remodel = true;
     e[k] = nv;
   }
   if (Array.isArray(o.beam) && o.beam.length === 6) { const b = o.beam.map(v => num(v)); e.beam = { x: b[0], y: b[1], z: b[2], hx: b[3], hy: b[4], hz: b[5], tick: 0, burn: 0 }; } else if (e.beam) e.beam = null;

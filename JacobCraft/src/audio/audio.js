@@ -373,6 +373,18 @@ export class Audio {
       case 'shield_block': this.noise({ f: 700 * pitch, q: 1.2, dur: 0.09, gain: 0.6, buf: this.pink }, pos); this.tone({ f: 210 * r(), fEnd: 120, dur: 0.14, gain: 0.3, wave: 'triangle' }, pos); [1180, 1770, 2630].forEach((f, i) => this.tone({ f: f * r(), dur: 0.22 - i * 0.05, gain: 0.05 - i * 0.012, wave: 'triangle' }, pos)); break;
       case 'shield_perfect': this.noise({ f: 900, q: 1, dur: 0.07, gain: 0.55, buf: this.pink }, pos); [1320, 1980, 2640, 3960].forEach((f, i) => this.tone({ f, dur: 0.5 - i * 0.08, gain: 0.07 - i * 0.012, wave: 'triangle', delay: i * 0.012, verb: true }, pos)); break;
       case 'armor_hit': this.noise({ f: 2600, q: 5, dur: 0.12, gain: 0.25 }); this.tone({ f: 880 * r(), fEnd: 700, dur: 0.18, gain: 0.07, wave: 'triangle' }); break;
+      case 'heartbeat': for (const [d, gn] of [[0, 1], [0.16, 0.7]]) this.tone({ f: 52, fEnd: 38, dur: 0.14, gain: 0.32 * pitch * gn, wave: 'sine', delay: d }); break;
+      case 'horse_jump': this.noise({ f: 700 * r(), q: 0.8, type: 'lowpass', dur: 0.22, gain: 0.3, buf: this.brown }, pos); this.noise({ f: 1600 * r(), q: 1.5, dur: 0.18, gain: 0.08, delay: 0.04 }, pos); this.tone({ f: 120 * r(), fEnd: 80, dur: 0.1, gain: 0.25, wave: 'sine' }, pos); break;
+      case 'horse_land': for (let i = 0; i < 2; i++) { this.noise({ f: 260 * r(), q: 1, type: 'lowpass', dur: 0.12, gain: 0.55, buf: this.brown, delay: i * 0.07 }, pos); this.tone({ f: 85 * r(), fEnd: 50, dur: 0.1, gain: 0.35, wave: 'sine', delay: i * 0.07 }, pos); } break;
+      case 'hoof': {
+        // clip-clop: a hollow knock, brighter on stone and wood, muffled on grass, dirt and sand
+        const sb = pos && pos.surf ? BLOCKS[pos.surf] : null, hard = sb && (sb.sound === 'stone' || sb.sound === 'wood' || sb.sound === 'metal');
+        const soft = sb && (sb.sound === 'sand' || sb.sound === 'snow' || sb.sound === 'cloth');
+        const gl = pos && pos.gallop ? 1.25 : 1;
+        this.tone({ f: (hard ? 520 : 230) * r(), fEnd: hard ? 380 : 150, dur: 0.045, gain: (soft ? 0.08 : 0.16) * gl, wave: 'triangle' }, pos);
+        this.noise({ f: hard ? 2400 * r() : 900 * r(), q: hard ? 4 : 1.2, type: hard ? 'bandpass' : 'lowpass', dur: 0.035, gain: (soft ? 0.12 : 0.2) * gl, buf: hard ? undefined : this.brown }, pos);
+        break;
+      }
       case 'flutter': for (let i = 0; i < 7; i++) this.noise({ f: 900 * r(), q: 1.2, dur: 0.03, gain: 0.1, delay: i * 0.033 }, pos); break;
       case 'legendary': [784, 988, 1175, 1568].forEach((f, i) => this.tone({ f, dur: 0.6, gain: 0.07, wave: 'triangle', delay: i * 0.07, verb: true })); this.noise({ f: 7000, q: 0.5, type: 'highpass', dur: 0.8, gain: 0.04, attack: 0.1 }); break;
       case 'boss_sting': this.tone({ f: 55, fEnd: 41, dur: 2.2, gain: 0.5, wave: 'sawtooth', lp: 400, dest: this.mus }); this.noise({ f: 200, q: 0.6, type: 'lowpass', dur: 1.6, gain: 0.5, buf: this.brown, dest: this.mus }); [110, 131, 165].forEach((f, i) => this.tone({ f, dur: 2.5, gain: 0.06, wave: 'sawtooth', lp: 900, attack: 0.3, delay: 0.1 * i, dest: this.mus, verb: true })); break;
@@ -392,11 +404,11 @@ export class Audio {
   }
 
   // songbirds and other wild birds
-  bird(kind, pos, vol = 1) {
+  bird(kind, pos, vol = 1, dest = this.amb) {
     if (!this.ctx) return;
     this.cap('bird', pos);
     const r = () => 0.92 + Math.random() * 0.16;
-    const D = this.amb;
+    const D = dest;
     switch (kind) {
       case 'sparrow': { const n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) this.tone({ f: 3200 * r(), fEnd: 4200 * r(), dur: 0.06, gain: 0.045 * vol, delay: i * 0.11, dest: D }, pos); break; }
       case 'robin': { const notes = [2200, 2600, 2900, 3300, 2500, 3100]; let d = 0; const n = 5 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const f = notes[(Math.random() * notes.length) | 0] * r(); const du = 0.08 + Math.random() * 0.08; this.tone({ f, fEnd: f * (0.9 + Math.random() * 0.25), dur: du, gain: 0.04 * vol, delay: d, dest: D }, pos); d += du + 0.03; } break; }
@@ -418,6 +430,14 @@ export class Audio {
     if (VOX[kind]) { this.sample('v:' + kind, pos, { v: 3, gain: VOX[kind], range: VOX_RANGE[kind] || 28, verb: kind === 'howl' || kind === 'trumpet' ? 0.6 : 0.12, wob: 0.08, pitch, dest: this.mobs }); return; }
     const D = this.mobs, r = (0.92 + Math.random() * 0.16) * pitch;
     switch (kind) {
+      case 'bleat': { const f = 520 * r; for (let i = 0; i < 5; i++) this.tone({ dest: D, f: f * (1 + (i % 2) * 0.04), dur: 0.09, gain: 0.12, wave: 'sawtooth', lp: 2200, delay: i * 0.075 }, pos); break; }
+      case 'snarl': this.noise({ dest: D, f: 380 * r, q: 2, dur: 0.5, gain: 0.25, buf: this.brown }, pos); this.tone({ dest: D, f: 110 * r, fEnd: 90 * r, dur: 0.5, gain: 0.12, wave: 'sawtooth', lp: 600 }, pos); break;
+      case 'grunt': this.tone({ dest: D, f: 95 * r, fEnd: 70 * r, dur: 0.7, gain: 0.25, wave: 'sawtooth', lp: 420, attack: 0.05 }, pos); this.noise({ dest: D, f: 300, q: 1, dur: 0.6, gain: 0.12, buf: this.brown, attack: 0.05 }, pos); break;
+      case 'click': for (let i = 0; i < 9; i++) this.noise({ dest: D, f: 3500 * r, q: 8, dur: 0.012, gain: 0.12, delay: i * 0.035 }, pos); this.tone({ dest: D, f: 4200 * r, fEnd: 6400 * r, dur: 0.3, gain: 0.03, wave: 'sine', delay: 0.35 }, pos); break;
+      case 'tweet': this.bird(['sparrow', 'robin', 'bluebird', 'finch'][(Math.random() * 4) | 0], pos, 1.3, D); break;
+      case 'hoot': this.bird('owl', pos, 1.4, D); break;
+      case 'squawk': this.bird('parrot', pos, 1.6, D); break;
+      case 'screech': this.bird('hawk', pos, 1.8, D); break;
       case 'husk_rasp': this.play('husk_rasp', pos); break;
       case 'purr': for (let i = 0; i < 6; i++) this.noise({ f: 140 * r, q: 2, dur: 0.16, gain: 0.07, dest: D, delay: i * 0.2, buf: this.brown }, pos); this.tone({ f: 26, dur: 1.2, gain: 0.08, dest: D, wave: 'sine', attack: 0.2 }, pos); break;
       case 'yip': for (let i = 0; i < 2; i++) this.tone({ f: 1100 * r, fEnd: 700 * r, dur: 0.08, gain: 0.12, dest: D, wave: 'sawtooth', lp: 2600, delay: i * 0.13 }, pos); break;

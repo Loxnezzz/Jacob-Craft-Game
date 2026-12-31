@@ -7,6 +7,12 @@ import '../mobs/bosses.js';
 import '../mobs/dragon.js';
 import '../mobs/stormjaw.js';
 import '../mobs/wild.js';
+import '../mobs/wildlife.js';
+import '../mobs/pets.js';
+import '../mobs/boomcap.js';
+import { installStalkers } from '../mobs/stalkers.js';
+import { installChampions } from '../mobs/champions.js';
+import { installGuardians } from '../mobs/guardian.js';
 import { installKaiju, spawnY } from '../mobs/kaiju.js';
 import { installFirearms } from './firearms.js';
 import { ITEMS, I, enchLevel } from './items.js';
@@ -43,12 +49,15 @@ export function installExtensions(game) {
     bosses: [...game.bossMarkers.values()],
     dragons: [...game.dragonMarkers.values()],
     populated: game.mobs ? [...game.mobs.populated].slice(-20000) : [],
+    guardians: game.guardians, wick: game.wick,
   });
   game.loadExtra = (meta) => {
     game.pendingLoot = new Map(meta.pendingLoot || []);
     game.bossMarkers = new Map((meta.bosses || []).map(b => [b.id, b]));
     game.dragonMarkers = new Map((meta.dragons || []).map(b => [b.id, b]));
     game.mainGen = new WorldGen(meta.seed >>> 0, meta.ver || 1);
+    const plain = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+    game.guardians = plain(meta.guardians); game.wick = Object.assign({ last: -1e9, seen: 0, clock: 0 }, plain(meta.wick));
   };
 
   game.fillLoot = (t, x, y, z) => {
@@ -244,6 +253,7 @@ export function installExtensions(game) {
       if (b.riseT > 0 || b.leaveT > 0) continue;
       if (d < (b.def.barRange || 70) && d < bd) { bd = d; best = b; }
     }
+    game.barOf = best; // champions borrow the bar when no great beast needs it
     game.ui.boss(best ? best.def.name : null, best ? best.bossFrac : 0);
     // battle drums
     if (best && game.audio.ctx && game.bossMusic) game.bossMusic(best, dt);
@@ -339,6 +349,9 @@ export function installExtensions(game) {
   installMilestones(game);
   installFirearms(game);
   installKaiju(game);
+  installChampions(game);
+  installGuardians(game);
+  installStalkers(game);
   installPlanes(game);
   installDecor(game);
   installJournal(game);

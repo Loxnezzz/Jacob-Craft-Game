@@ -68,13 +68,16 @@ export function moveWithStep(world, e, dx, dy, dz, stepH) {
   const r = moveEntity(world, e, dx, dy, dz);
   if (stepH > 0 && (r.hitX || r.hitZ) && (e.onGround || r.onGround)) {
     const ax = e.x, ay = e.y, az = e.z;
-    e.x = sx; e.y = sy; e.z = sz;
-    const up = moveEntity(world, e, 0, stepH, 0);
-    const h2 = moveEntity(world, e, dx, 0, dz);
-    const down = moveEntity(world, e, 0, -(up.dy) - 0.01, 0);
-    const d1 = (ax - sx) ** 2 + (az - sz) ** 2, d2 = (e.x - sx) ** 2 + (e.z - sz) ** 2;
-    if (d2 > d1 + 1e-6 && down.onGround) {
-      return { hitX: h2.hitX, hitY: true, hitZ: h2.hitZ, onGround: true, stepped: true };
+    // the full step first, then lower ones: a full step can bump the head on a door lintel when all that's needed is to
+    // get over the little lip of a path block
+    for (const h of [stepH, 0.3, 0.13]) {
+      if (h > stepH) continue;
+      e.x = sx; e.y = sy; e.z = sz;
+      const up = moveEntity(world, e, 0, h, 0);
+      const h2 = moveEntity(world, e, dx, 0, dz);
+      const down = moveEntity(world, e, 0, -(up.dy) - 0.01, 0);
+      const d1 = (ax - sx) ** 2 + (az - sz) ** 2, d2 = (e.x - sx) ** 2 + (e.z - sz) ** 2;
+      if (d2 > d1 + 1e-6 && down.onGround) return { hitX: h2.hitX, hitY: true, hitZ: h2.hitZ, onGround: true, stepped: true };
     }
     e.x = ax; e.y = ay; e.z = az;
   }

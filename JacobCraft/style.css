@@ -521,3 +521,11 @@ body.gunHud #captions { bottom: 150px; }
 #compassHud.on { display: flex; } #compassHud .needle { position: relative; width: 26px; height: 26px; border-radius: 50%; background: #e8e4d8; border: 2px solid #b0642e; box-sizing: border-box; }
 #compassHud .needle::before { content: ''; position: absolute; left: 50%; top: 2px; margin-left: -3px; border: 3px solid transparent; border-bottom: 9px solid #d82020; border-top: 0; } #compassHud .needle::after { content: ''; position: absolute; left: 50%; bottom: 2px; margin-left: -3px; border: 3px solid transparent; border-top: 9px solid #3a3a3a; border-bottom: 0; }
 #compassHud.lair { border-color: rgba(126, 240, 216, 0.5); color: #c8fff0; } #compassHud.lair .needle { background: #221c30; border-color: #2fb0a0; } #compassHud.lair .needle::before { border-bottom-color: #7ef0d8; } #compassHud.lair .needle::after { border-top-color: #5a5068; }
+/* gathering a jump on horseback */
+#jumpBar { position: absolute; left: 50%; bottom: 92px; width: 200px; height: 7px; transform: translateX(-50%); background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(0, 0, 0, 0.8); border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+#jumpBar.on { opacity: 1; }
+#jumpBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6a8ad8, #a8d0ff); }
+#jumpBar.full i { background: linear-gradient(90deg, #d8a840, #ffe48a); }
+/* something out there has you in sight */
+#dread { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(10,0,16,0.75) 78%, rgba(4,0,8,0.95) 100%); }
+#dreadStatic { position: absolute; inset: 0; pointer-events: none; opacity: 0; background-image: repeating-radial-gradient(circle at 17% 32%, rgba(255,255,255,0.9) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(200,180,255,0.5) 0 1px, transparent 1px 4px); background-size: 140px 140px, 100% 100%; }

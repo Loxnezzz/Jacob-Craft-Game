@@ -68,7 +68,7 @@ export function humanoid(o) {
 }
 
 // ---------------------------------------------------------------- bird
-function bird(o) {
+export function bird(o) {
   const col = o.colors;
   const parts = [];
   const legH = o.legH;
@@ -318,7 +318,7 @@ MODELS.mire_lurker = finalize({
   ],
 });
 
-function arthropod(o) {
+export function arthropod(o) {
   const parts = [];
   const col = o.colors;
   parts.push(part('body', null, [0, o.bodyY, 0], [box([-o.bw / 2, -o.bh / 2, -o.bl / 2], [o.bw, o.bh, o.bl], col.body, PAT.scales, col.body2)].concat(o.bodyExtra || [])));

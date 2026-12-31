@@ -121,7 +121,7 @@ export const DAY_SPAWNS = {
 };
 export const CAVE_SPAWNS = [['shambler', 10, 1, 3], ['cave_crawler', 8, 1, 2], ['gloomstalker', 2, 1, 1]];
 // the newer creatures join the tables above
-const join = (T, who, rows) => { for (const [b, ...r] of rows) (T[BIOME[b]] || (T[BIOME[b]] = [])).push([who, ...r]); };
+export const join = (T, who, rows) => { for (const [b, ...r] of rows) (T[BIOME[b]] || (T[BIOME[b]] = [])).push([who, ...r]); };
 join(ANIMAL_SPAWNS, 'bear', [['FOREST', 2, 1, 2], ['TAIGA', 3, 1, 2], ['MAPLE_WOODS', 3, 1, 2], ['ANCIENT_FOREST', 2, 1, 1], ['MOUNTAINS', 2, 1, 2]]);
 join(ANIMAL_SPAWNS, 'polar_bear', [['TUNDRA', 3, 1, 2], ['ICE_SPIKES', 3, 1, 2], ['SNOWY_BEACH', 2, 1, 2], ['SNOWY_TAIGA', 1, 1, 1]]);
 join(ANIMAL_SPAWNS, 'elephant', [['SAVANNA', 5, 2, 4]]);

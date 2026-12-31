@@ -38,7 +38,7 @@ export const ANIMS = {
     const dt = Math.min(0.1, Math.max(0, now - (m._animT ?? now))); m._animT = now;
     const k = (r) => 1 - Math.exp(-dt * r);
     // posture targets
-    const foldT = m.deathT >= 0 ? 0 : m.sleeping ? 1 : m.sitting ? 0.7 : 0;
+    const foldT = m.deathT >= 0 ? 0 : m.sleeping ? 1 : m.sitting && !def.sits ? 0.7 : 0;
     m._fold = (m._fold ?? foldT) + (foldT - (m._fold ?? foldT)) * k(2.5);
     const f = m._fold;
     const alertT = (m.fleeT > 0 || m.angryT > 0) ? 1 : 0;
@@ -100,6 +100,49 @@ export const ANIMS = {
       set(m, P, 'legFL', -1.3 * m.rearing, 0, 0, 0, 6 * m.rearing, -2 * m.rearing); set(m, P, 'shinFL', 1.2 * m.rearing);
       set(m, P, 'legFR', -1.0 * m.rearing, 0, 0, 0, 6 * m.rearing, -2 * m.rearing); set(m, P, 'shinFR', 1.5 * m.rearing);
     }
+    // jumping: gather, leap with the forelegs tucked, stretch out, land heavily
+    const airT = !m.onGround && m.deathT < 0 && !(m.liquid && m.liquid.inWater) && (Math.abs(m.vy) > 1.5 || (m._air || 0) > 0.5) ? 1 : 0; // stays tucked through the top of the arc
+    m._air = (m._air ?? 0) + (airT - (m._air ?? 0)) * k(10);
+    const air = m._air;
+    if (air > 0.01) {
+      const up = Math.max(-1, Math.min(1, m.vy / 9));
+      set(m, P, 'body', -0.22 * up * air, 0, 0, 0, 0.6 * air);
+      set(m, P, 'legFL', -0.95 * air); set(m, P, 'legFR', -0.8 * air); set(m, P, 'shinFL', 1.5 * air); set(m, P, 'shinFR', 1.35 * air);
+      set(m, P, 'legBL', (0.55 + 0.3 * up) * air); set(m, P, 'legBR', (0.45 + 0.3 * up) * air); set(m, P, 'shinBL', 0.35 * air); set(m, P, 'shinBR', 0.4 * air);
+      set(m, P, 'neck', 0.2 * up * air); set(m, P, 'tail', 0.5 * air);
+    }
+    const gather = m.jumpCharge || 0;
+    if (gather > 0) {
+      set(m, P, 'body', -0.08 * gather, 0, 0, 0, -1.6 * gather);
+      for (const s of ['L', 'R']) { set(m, P, 'legB' + s, -0.35 * gather); set(m, P, 'shinB' + s, 0.7 * gather); set(m, P, 'legF' + s, -0.2 * gather); set(m, P, 'shinF' + s, 0.4 * gather); }
+      set(m, P, 'neck', -0.15 * gather);
+    }
+    if (m.landT > 0) {
+      const s = Math.sin(m.landT * Math.PI);
+      set(m, P, 'body', 0.12 * s, 0, 0, 0, -2.2 * s);
+      for (const q of ['L', 'R']) { set(m, P, 'legF' + q, -0.3 * s); set(m, P, 'shinF' + q, 0.6 * s); set(m, P, 'legB' + q, -0.35 * s); set(m, P, 'shinB' + q, 0.7 * s); }
+      set(m, P, 'neck', 0.25 * s);
+    }
+    // sitting up (wolves, cats, foxes): haunches down, forelegs straight, head level, tail along the ground
+    const sitT = def.sits && (m.sitting || m.loungeT > 0) && !m.sleeping && m.deathT < 0 ? 1 : 0;
+    m._sit = (m._sit ?? 0) + (sitT - (m._sit ?? 0)) * k(5);
+    const st = m._sit;
+    if (st > 0.01) {
+      const lt = legTop / 4.6; // the numbers below are for a cat-sized animal
+      set(m, P, 'body', -0.5 * st, 0, 0, 0, -1.0 * lt * st, 0.6 * lt * st); set(m, P, 'head', 0.42 * st);
+      set(m, P, 'legFL', 0, 0, 0, 0, 1.4 * lt * st, 1.0 * lt * st); set(m, P, 'legFR', 0, 0, 0, 0, 1.4 * lt * st, 1.0 * lt * st);
+      set(m, P, 'legBL', -1.3 * st, 0, 0, 0, -2.6 * lt * st); set(m, P, 'legBR', -1.3 * st, 0, 0, 0, -2.6 * lt * st);
+      set(m, P, 'shinBL', 2.2 * st); set(m, P, 'shinBR', 2.2 * st);
+      set(m, P, 'tail', 0.6 * st, 0.6 * st); set(m, P, 'tail2', 0.2 * st, 0.8 * st);
+      const gr = m.groomT > 0 ? Math.min(1, m.groomT * 3) * st : 0; // washing: a forepaw comes up to the face, the head dips to meet it
+      if (gr > 0) {
+        set(m, P, 'legFR', -1.25 * gr + Math.sin(now * 6) * 0.12 * gr, 0, 0.15 * gr, 0, 0.6 * gr, -0.4 * gr); set(m, P, 'shinFR', 1.35 * gr);
+        set(m, P, 'head', 0.35 * gr + Math.sin(now * 12) * 0.07 * gr, 0.35 * gr, 0.2 * gr);
+      }
+    }
+    if (def.sits && f > 0.3) { set(m, P, 'tail', 0, 1.3 * f); set(m, P, 'tail2', 0, 1.1 * f); } // asleep with the tail wrapped round
+    if (m.pounceT > 0 && air > 0.1) { set(m, P, 'body', 0.3 * air * (m.vy < 0 ? 1 : -0.3)); set(m, P, 'head', 0.25 * air); set(m, P, 'legFL', -0.3 * air); set(m, P, 'legFR', -0.3 * air); } // nose first out of a pounce
+    if (def.gallop) set(m, P, 'body', 0, 0, -m._turn * Math.min(1, spd / 7) * 0.35); // lean into turns at speed
   },
   // Detailed people (Phase 6): breathing, weight shift, idle look-around, talking gestures, job work motions, waving.
   person(m, P, t) {

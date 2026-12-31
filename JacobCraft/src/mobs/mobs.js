@@ -1,10 +1,10 @@
 // Mobs: AI, physics, rendering, interaction, spawning and persistence.
 import { Entity } from '../game/entities.js';
-import { moveEntity, liquidState } from '../game/physics.js';
+import { moveEntity, moveWithStep, liquidState } from '../game/physics.js';
 import { mat4 } from '../core/math.js';
 import { MOBS, ANIMAL_SPAWNS, NIGHT_SPAWNS, DAY_SPAWNS, CAVE_SPAWNS, WATER_BIOMES, FLUTTER_BIOMES } from './defs.js';
 import { ANIMS } from './anim.js';
-import { MODELS, PAT } from './models.js';
+import { MODELS, PAT, box } from './models.js';
 import { ITEMS, I } from '../game/items.js';
 import { BLOCKS, B, IS_LIQUID, IS_OPAQUE } from '../world/blocks.js';
 import { SEA, HEIGHT } from '../world/constants.js';
@@ -13,6 +13,8 @@ import { BIOME } from '../world/biomes.js';
 const TMP = mat4.create();
 let MOB_SEQ = 1;
 export const MOB_CLASSES = {};
+// things that turn up near a player now and then: { every: seconds, run(game, player) }
+export const SPAWNERS = [];
 // a box is as easy to see as its second longest side is long
 const sideOf = (s) => s[0] + s[1] + s[2] - Math.max(s[0], s[1], s[2]) - Math.min(s[0], s[1], s[2]);
 export const PETS = new Set(['wolf', 'cat', 'fox', 'red_panda']); // tamed, these follow you and can be told to sit
@@ -59,6 +61,14 @@ const VARIANTS = {
 };
 VARIANTS.butterfly = [['orange', []], ['blue', [['#f08a24', '#3a7af0'], ['#f8c84a', '#8ad8ff']]], ['pink', [['#f08a24', '#f07ab8'], ['#f8c84a', '#ffd0ea']]], ['white', [['#f08a24', '#f4f0e4'], ['#f8c84a', '#ffe9a8']]], ['violet', [['#f08a24', '#8a4ae0'], ['#f8c84a', '#d0a8ff']]]];
 const SHEEP_WOOL = { white: B.wool_white, gray: B.wool_gray, black: B.wool_black, brown: B.wool_brown };
+
+// a tame wolf wears a red collar with a brass tag
+const COLLARED = new Map();
+function collared(m) {
+  let c = COLLARED.get(m); if (c) return c;
+  c = Object.assign({}, m, { parts: m.parts.map(p => (p.name !== 'body' ? p : Object.assign({}, p, { boxes: p.boxes.concat([box([-4.75, 2.9, -8.4], [9.5, 1.3, 2.4], '#c82a2a', PAT.cloth), box([-4.75, -3.9, -8.4], [9.5, 0.6, 2.4], '#c82a2a', PAT.cloth), box([-0.6, 1.5, -8.7], [1.2, 1.4, 0.4], '#e8c040', PAT.metal)]) }))) });
+  COLLARED.set(m, c); return c;
+}
 
 // ---------------------------------------------------------------- Mob
 export class Mob extends Entity {
@@ -125,6 +135,7 @@ export class Mob extends Entity {
       if (MODELS[this.kind + '_' + name]) m = MODELS[this.kind + '_' + name];
       if (swaps.length) m = variantModel(m, this.kind + ':' + name, swaps);
     }
+    if (this.kind === 'wolf' && this.tamed) m = collared(m);
     if (this.kind === 'sheep' && this.sheared) m = variantModel(m, 'sheep:sheared', [['#efe9df', '#d8c4b0'], ['#d8d0c4', '#c8b4a0'], ['#8a8a88', '#d8c4b0'], ['#2a2828', '#d8c4b0'], ['#7a5a3a', '#d8c4b0']]);
     this.model = m;
   }
@@ -234,7 +245,7 @@ export class Mob extends Entity {
     if (def.tame && !this.tamed && it && def.tame.item && it.name === def.tame.item) {
       g.interaction.consumeHeld();
       if (Math.random() < def.tame.chance || charmed(player)) {
-        this.tamed = true; this.owner = 'player'; this.persistent = true; this.angryT = 0; this.target = null;
+        this.tamed = true; this.owner = 'player'; this.persistent = true; this.angryT = 0; this.target = null; this.setModel();
         g.particles.hearts(this.x, this.y + this.h, this.z);
         g.ui.chat(`You tamed a ${def.name}!`, '#7f7'); g.onTamed && g.onTamed(this.kind);
       } else g.particles.smoke(this.x, this.y + this.h, this.z, 4, 0.7);
@@ -250,7 +261,7 @@ export class Mob extends Entity {
       if (this.hp < def.hp && (this.tamed || def.rideable)) { this.hp = Math.min(def.hp, this.hp + 4); g.interaction.consumeHeld(); g.particles.hearts(this.x, this.y + this.h, this.z); return true; }
       if (this.breedCD <= 0 && this.loveT <= 0) {
         this.loveT = 30; g.interaction.consumeHeld(); g.particles.hearts(this.x, this.y + this.h, this.z);
-        if (def.rideable && !this.tamed && Math.random() < 0.15) { this.tamed = true; g.ui.chat('The horse trusts you now. Try a saddle!', '#7f7'); }
+        if (def.rideable && !this.tamed && Math.random() < 0.15) { this.tamed = true; g.ui.chat(`The ${def.name.toLowerCase()} trusts you now. Try a saddle!`, '#7f7'); }
         return true;
       }
       return false;
@@ -259,7 +270,7 @@ export class Mob extends Entity {
     if (this.tamed && PETS.has(this.kind) && !it) { this.sitting = !this.sitting; this.goal = null; return true; }
     // ride horses
     if (def.rideable && !this.baby && !player.sneaking) {
-      if (this.tamed && !this.saddled && !it) { g.ui.chat('This horse needs a saddle.', '#ccc'); return true; }
+      if (this.tamed && !this.saddled && !it) { g.ui.chat(`This ${def.name.toLowerCase()} needs a saddle.`, '#ccc'); return true; }
       this.mount(player);
       return true;
     }
@@ -274,8 +285,22 @@ export class Mob extends Entity {
   dismount() {
     const p = this.rider;
     if (!p) return;
-    p.riding = null; this.rider = null;
-    p.x = this.x + Math.cos(this.yaw) * 1.2; p.z = this.z - Math.sin(this.yaw) * 1.2; p.y = this.y + 0.5;
+    p.riding = null; this.rider = null; this.jumpCharge = 0;
+    this.game.ui.jumpBar && this.game.ui.jumpBar(-1);
+    // step off to the left, then the right, behind, in front; if all are walled in, stand on the horse's back
+    const w = this.game.world, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const spots = [[-cy, sy], [cy, -sy], [sy, cy], [-sy, -cy]];
+    const free = (x, y, z) => { for (let k = 0; k < 2; k++) { const id = w.getBlock(Math.floor(x), Math.floor(y) + k, Math.floor(z)); if (id && BLOCKS[id].solid) return false; } return true; };
+    let placed = false;
+    for (const [dx, dz] of spots) {
+      for (const dy of [0, 1]) {
+        const x = this.x + dx * 1.25, z = this.z + dz * 1.25, y = Math.floor(this.y) + dy;
+        if (free(x, y, z) && free(x - 0.3, y, z - 0.3) && free(x + 0.3, y, z + 0.3)) { p.x = x; p.z = z; p.y = y + 0.01; placed = true; break; }
+      }
+      if (placed) break;
+    }
+    if (!placed) { p.x = this.x; p.z = this.z; p.y = this.y + this.h + 0.05; }
+    p.vx = p.vz = 0; p.vy = 0; p.fallDist = 0;
   }
 
   // called from Game when the player rides this mob
@@ -287,30 +312,74 @@ export class Mob extends Entity {
       this.rearing = Math.max(this.rearing || 0, Math.abs(Math.sin(this.age * 6)) * 0.8);
       this.yaw += Math.sin(this.age * 5) * dt * 3;
       if (this.taming <= 0) {
-        if (Math.random() < this.def.tame.chance || charmed(this.rider)) { this.tamed = true; this.persistent = true; this.game.particles.hearts(this.x, this.y + 1.8, this.z); this.game.ui.chat('The horse is tamed! Give it a saddle to ride.', '#7f7'); }
+        if (Math.random() < this.def.tame.chance || charmed(p)) { this.tamed = true; this.persistent = true; this.game.particles.hearts(this.x, this.y + 1.8, this.z); this.game.ui.chat(`The ${this.def.name.toLowerCase()} is tamed! Give it a saddle to ride.`, '#7f7'); }
         else { this.game.audio.mob('neigh', this); }
         this.rearing = 0;
         this.dismount();
         return;
       }
     } else if (!this.saddled) { this.dismount(); return; }
+    const g = this.game;
     let fwd = 0, str = 0;
     if (active) {
-      if (input.is('forward')) fwd += 1; if (input.is('back')) fwd -= 0.4;
+      if (input.is('forward')) fwd += 1; if (input.is('back')) fwd -= 0.35;
       if (input.is('left')) str -= 1; if (input.is('right')) str += 1;
       if (input.was('sneak')) { this.dismount(); return; }
-      if (input.is('jump') && this.onGround && !this.taming) this.vy = 10.5;
-      const sens = 0.0022 * (this.game.settings.sensitivity || 1);
-      p.yaw -= input.mouse.dx * sens * 0; // mouse already applied by game
+      // jump: hold Space to gather, let go to leap (a tap is a small hop)
+      const ready = this.onGround && !this.taming && !(this.liquid && this.liquid.inWater);
+      if (input.is('jump') && ready) {
+        this.jumpCharge = Math.min(1, (this.jumpCharge || 0) + dt / 0.65);
+        g.ui.jumpBar && g.ui.jumpBar(this.jumpCharge);
+      } else if (this.jumpCharge > 0) {
+        if (ready) {
+          const c = Math.max(0.35, this.jumpCharge);
+          this.vy = (7.2 + 6.3 * c) * (this.def.jumpPower || 1);   // about one block for a tap, nearly three when fully gathered
+          const sy0 = Math.sin(this.yaw), cy0 = Math.cos(this.yaw);
+          this.vx -= sy0 * 2.2 * c; this.vz -= cy0 * 2.2 * c;
+          this.onGround = false; this.hangT = 0;
+          g.audio.play('horse_jump', this);
+          if (Math.random() < 0.4) g.audio.mob('neigh', this, 1);
+        }
+        this.jumpCharge = 0;
+        g.ui.jumpBar && g.ui.jumpBar(-1);
+      }
     }
-    this.yaw = p.yaw;
-    const sp = (input.is('sprint') ? 10.5 : 7.5) * (this.taming > 0 ? 0 : 1);
+    // the horse turns towards where you look, quickly but not instantly
+    let dyaw = p.yaw - this.yaw; while (dyaw > Math.PI) dyaw -= Math.PI * 2; while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    this.yaw += dyaw * Math.min(1, dt * (this.onGround ? 9 : 4));
+    // gaits: walk (backing up), canter, gallop (sprint)
+    const gallop = input.is('sprint') && fwd > 0;
+    const RS = this.def.rideSpeed || [7, 11];   // [canter, gallop]
+    const sp = (fwd < 0 ? 2.6 : gallop ? RS[1] : RS[0]) * (this.taming > 0 ? 0 : 1) * (this.def.sandSpeed && this.onSand ? 1.2 : 1);
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
-    const tx = (-sy * fwd + cy * str * 0.5) * sp, tz = (-cy * fwd - sy * str * 0.5) * sp;
-    const k = 1 - Math.exp(-dt * (this.onGround ? 6 : 1.5));
+    const tx = (-sy * fwd + cy * str * 0.35) * sp, tz = (-cy * fwd - sy * str * 0.35) * sp;
+    const k = 1 - Math.exp(-dt * (this.onGround ? (fwd ? 3.2 : 5) : 0.6));
     this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k;
+    const wasGround = this.onGround, vy0 = this.vy;
     this.physicsStep(dt, true);
-    p.x = this.x; p.z = this.z; p.y = this.y + this.h * 0.75 - 0.2;
+    this.hangT = this.onGround ? 0 : (this.hangT || 0) + dt;
+    if (this.def.sandSpeed) { const fb = this.game.world.getBlock(Math.floor(this.x), Math.floor(this.y - 0.1), Math.floor(this.z)); this.onSand = fb === B.sand || fb === B.red_sand || fb === B.sandstone; }
+    if (this.onGround && !wasGround && vy0 < -4) {
+      // landing: dust, a heavy double thud, a dip in the stride
+      this.landT = 1;
+      g.audio.play('horse_land', this);
+      g.camShake = Math.max(g.camShake || 0, Math.min(0.2, -vy0 * 0.012));
+      for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; g.particles.add({ x: this.x + Math.cos(a) * 0.5, y: this.y + 0.1, z: this.z + Math.sin(a) * 0.7, vx: Math.cos(a) * 2.2, vy: 0.3 + Math.random() * 0.8, vz: Math.sin(a) * 2.2, size: 0.16, size0: 0.16, grow: 2, r: 0.62, g: 0.56, b: 0.46, a: 0.45, a0: 0.45, fade: true, layer: -1, life: 0.7, drag: 3, light: g.particles.lightAt(this.x, this.y + 0.5, this.z) }); }
+    }
+    if (this.landT > 0) this.landT = Math.max(0, this.landT - dt * 3);
+    // hoof beats follow the stride
+    const spd = Math.hypot(this.vx, this.vz);
+    if (this.onGround && spd > 0.6) {
+      const beats = Math.floor(this.walkPhase / Math.PI * (spd > 8 ? 2 : 1));
+      if (beats !== this._beat) { this._beat = beats; g.audio.play('hoof', { x: this.x, y: this.y, z: this.z, gallop: spd > 8, surf: g.world.getBlock(Math.floor(this.x), Math.floor(this.y - 0.1), Math.floor(this.z)) }); }
+    }
+    // sit in the saddle (its position comes from last frame's animated body, so the rider rides the gait)
+    const so = this.seatOff || null;
+    const seat = so ? [this.x + so[0], this.y + so[1], this.z + so[2]] : null;
+    const want = seat ? seat[1] - 0.55 : this.y + 1.1;
+    p.y = p.riding === this && Math.abs((p._seatY ?? want) - want) < 1 ? p._seatY + (want - p._seatY) * Math.min(1, dt * 25) : want;
+    p._seatY = p.y;
+    p.x = seat ? seat[0] : this.x; p.z = seat ? seat[2] : this.z;
     p.vx = this.vx; p.vy = 0; p.vz = this.vz; p.fallDist = 0;
     p.onGround = true;
   }
@@ -588,7 +657,9 @@ export class Mob extends Entity {
       this.windMax = this.windT = (atk.wind ?? 0.3) * (this.enraged ? 0.75 : 1);
       if (Math.random() < 0.5) g.audio.play('windup', this, 0.8 + Math.random() * 0.4);
     }
-    if (dist < 0.8) { this.mx = 0; this.mz = 0; }
+    // too close to swing properly: give a little ground instead of standing inside the target
+    if (atk && dist < this.hw + 0.55 && this.attackCD > 0.2) { this.mx = -dx / flat; this.mz = -dz / flat; this.wantSpeed = def.speed * 0.5; }
+    else if (dist < Math.max(0.8, this.hw + 0.5)) { this.mx = 0; this.mz = 0; }
   }
 
   brainFish(dt) {
@@ -669,7 +740,7 @@ export class Mob extends Entity {
     }
     if (this.vy < -50) this.vy = -50;
     const preY = this.y;
-    const r = moveEntity(w, this, this.vx * dt, this.vy * dt, this.vz * dt);
+    const r = moveWithStep(w, this, this.vx * dt, this.vy * dt, this.vz * dt, this.onGround && !inWater && !def.fly ? 0.55 : 0);
     if (r.hitX) this.vx *= 0;
     if (r.hitZ) this.vz *= 0;
     if (r.hitY) { this.onGround = this.vy < 0; this.vy = 0; } else this.onGround = false;
@@ -731,11 +802,11 @@ export class Mob extends Entity {
       mat4.rotateX(W, W, -front * k);
       mat4.rotateZ(W, W, -side * k);
     }
-    const s = (this.baby ? this.babyScale || 0.55 : 1) * (this.def.scale || 1) / 16;
+    const s = (this.baby ? this.babyScale || 0.55 : 1) * (this.def.scale || 1) * (this.renderScale || 1) / 16;
     mat4.scale(W, W, s, s, s);
     if (this.baby && m.index.head !== undefined) { /* big-headed babies */ }
     const l = this.game.world.getLight(Math.floor(this.x), Math.floor(this.y + this.h * 0.6), Math.floor(this.z));
-    const light = [(l >> 4) / 15, (l & 15) / 15, Math.max(0, this.hurtT) * 2, this.def.glow || 0];
+    const light = [(l >> 4) / 15, (l & 15) / 15, Math.max(Math.max(0, this.hurtT) * 2, this.flash || 0), this.def.glow || 0];
     if (this.fireT > 0) light[1] = Math.max(light[1], 0.9);
     const mats = this._mats || (this._mats = m.parts.map(() => mat4.create()));
     const shut = this.sleeping || this.deathT >= 0;
@@ -765,10 +836,46 @@ export class Mob extends Entity {
     if (this.saddled && m.index.body !== undefined) {
       const M = mats[m.index.body];
       const sd = m.saddle || [-5.5, 19.5, -4, 11, 1.5, 9];
+      // seat point: top centre of the saddle, in world space (the rider is placed here)
+      const sx = sd[0] + sd[3] / 2, sy2 = sd[1] + sd[4], sz = sd[2] + sd[5] / 2;
+      // kept relative to the horse, so it stays valid if the horse moves before it is drawn again
+      this.seatOff = [M[0] * sx + M[4] * sy2 + M[8] * sz + M[12] + cam[0] - this.x, M[1] * sx + M[5] * sy2 + M[9] * sz + M[13] + cam[1] - this.y, M[2] * sx + M[6] * sy2 + M[10] * sz + M[14] + cam[2] - this.z];
       TMP.set(M);
       mat4.translate(TMP, TMP, sd[0], sd[1], sd[2]);
       mat4.scale(TMP, TMP, sd[3], sd[4], sd[5]);
       er.pushBox(TMP, [0.35, 0.2, 0.1], PAT.cloth, [0.25, 0.14, 0.08], 0, sd[3], sd[4], sd[5], 5, light);
+      // bridle on the head, reins back to the rider's hands (or looped over the saddle horn)
+      if (m.index.head !== undefined && this.kind === 'horse') {
+        const Hm = mats[m.index.head], hp = m.parts[m.index.head].pivot;
+        const strap = [0.2, 0.12, 0.07];
+        const hb = (o, sz, c = strap) => { TMP.set(Hm); mat4.translate(TMP, TMP, hp[0] + o[0], hp[1] + o[1], hp[2] + o[2]); mat4.scale(TMP, TMP, sz[0], sz[1], sz[2]); er.pushBox(TMP, c, PAT.flat, c, 0, sz[0], sz[1], sz[2], 5, light); };
+        hb([-2.4, -2.2, -10.2], [4.8, 0.7, 0.8]);                                // noseband
+        hb([-2.45, -2.9, -10.2], [0.3, 1.6, 3.6]); hb([2.15, -2.9, -10.2], [0.3, 1.6, 3.6]);
+        hb([-2.95, -2.6, -6.4], [0.3, 5.6, 0.7]); hb([2.65, -2.6, -6.4], [0.3, 5.6, 0.7]);   // cheek straps
+        hb([-2.95, 2.6, -6.4], [5.9, 0.6, 0.7]);                                  // brow band
+        hb([-2.6, -2.4, -11.3], [0.4, 0.8, 0.8], [0.62, 0.62, 0.66]); hb([2.2, -2.4, -11.3], [0.4, 0.8, 0.8], [0.62, 0.62, 0.66]);   // bit rings
+        const at = (Mx, x, y, z) => [Mx[0] * x + Mx[4] * y + Mx[8] * z + Mx[12], Mx[1] * x + Mx[5] * y + Mx[9] * z + Mx[13], Mx[2] * x + Mx[6] * y + Mx[10] * z + Mx[14]];
+        const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+        for (const sx of [-1, 1]) {
+          const a = at(Hm, hp[0] + sx * 2.4, hp[1] - 2, hp[2] - 10.9);
+          let b;
+          if (this.rider === this.game.player && this.seatOff) {
+            const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+            b = [this.x + this.seatOff[0] + fx * 0.36 + rx * sx * 0.14 - cam[0], this.y + this.seatOff[1] + 0.42 - cam[1], this.z + this.seatOff[2] + fz * 0.36 + rz * sx * 0.14 - cam[2]];
+          } else b = at(M, sd[0] + sd[3] / 2 + sx * 1.6, sd[1] + sd[4] + 0.6, sd[2] + 0.4);
+          // a little slack: sag the middle of the rein
+          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.08, (a[2] + b[2]) / 2];
+          for (const [p0, p1] of [[a, mid], [mid, b]]) {
+            const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], len = Math.hypot(dx, dy, dz) || 1;
+            const ux = dx / len, uy = dy / len, uz = dz / len;
+            let sxv = [uz, 0, -ux]; const sl = Math.hypot(sxv[0], sxv[2]) || 1; sxv = [sxv[0] / sl, 0, sxv[2] / sl];
+            const up = [sxv[1] * uz - sxv[2] * uy, sxv[2] * ux - sxv[0] * uz, sxv[0] * uy - sxv[1] * ux];
+            const t = 0.025;
+            TMP.set([sxv[0] * t, sxv[1] * t, sxv[2] * t, 0, up[0] * t, up[1] * t, up[2] * t, 0, dx, dy, dz, 0, p0[0] - (sxv[0] + up[0]) * t / 2, p0[1] - (sxv[1] + up[1]) * t / 2, p0[2] - (sxv[2] + up[2]) * t / 2, 1]);
+            er.pushBox(TMP, strap, PAT.flat, strap, 0, 1, 1, 8, 5, light);
+          }
+        }
+      }
       // stirrup straps and irons
       for (const sx of [-1, 1]) {
         TMP.set(M);
@@ -1091,12 +1198,14 @@ export class MobSystem {
     // spawning, around each player in turn
     const due = (k, every) => { this[k] -= dt; if (this[k] > 0) return false; this[k] = every; return true; };
     const hostile = due('spawnT', 1), animal = due('animalT', 15), water = due('waterT', 3);
-    if (!hostile && !animal && !water) return;
+    const guests = SPAWNERS.filter((s, i) => due('extra' + i, s.every * (0.8 + Math.random() * 0.4)));
+    if (!hostile && !animal && !water && !guests.length) return;
     const around = (p) => {
       if (p.creative && !g.spawnInCreative) return;
       const mine = g.net ? mobs.filter(e => e.distTo(p.x, p.y, p.z) < 48) : mobs;
       if (hostile && mine.filter(e => e.def.type === 'hostile').length < 14) for (let k = 0; k < 4; k++) this.trySpawnHostile();
       if (animal && g.entities.list.filter(e => e.type === 'mob' && e.def.type === 'animal' && e.distTo(p.x, p.y, p.z) < 80).length < 12) this.trySpawnAnimal();
+      for (const s of guests) s.run(g, p);
       if (water) {
         if (mine.filter(e => e.def.aquatic).length < 8) this.trySpawnWater();
         if (mine.filter(e => e.kind === 'bat').length < 3 && Math.random() < 0.3) this.trySpawnBat();
@@ -1151,6 +1260,7 @@ export class MobSystem {
     if (!pick) return;
     const [kind, , mn, mx] = pick;
     if (kind === 'moss_golem' && g.entities.count(e => e.kind === 'moss_golem') > 1) return;
+    if (kind === 'gloomstalker' && g.entities.count(e => e.kind === 'gloomstalker' && !e.dead) > 0) return; // one is plenty
     const n = mn + Math.floor(Math.random() * (mx - mn + 1));
     for (let i = 0; i < n; i++) {
       const sx = x + (Math.random() - 0.5) * 3, sz = z + (Math.random() - 0.5) * 3;
@@ -1169,7 +1279,7 @@ export class MobSystem {
     const y = this.groundAt(x, z);
     if (y < 0) return;
     const below = w.getBlock(Math.floor(x), y - 1, Math.floor(z));
-    if (below !== B.grass && below !== B.snowy_grass && below !== B.sand && below !== B.forest_floor && below !== B.moss_block) return;
+    if (below !== B.grass && below !== B.snowy_grass && below !== B.sand && below !== B.forest_floor && below !== B.moss_block && !(ROCKY.has(w.biomeAt(x, z)) && BLOCKS[below].solid)) return;
     const table = ANIMAL_SPAWNS[w.biomeAt(x, z)];
     if (!table) return;
     const pick = weighted(table);
@@ -1210,6 +1320,8 @@ export class MobSystem {
   }
 }
 
+// where animals live on bare rock and snow
+const ROCKY = new Set([BIOME.MOUNTAINS, BIOME.SNOWY_PEAKS, BIOME.BADLANDS, BIOME.VOLCANIC, BIOME.ICE_SPIKES]);
 function weighted(table) {
   let total = 0; for (const t of table) total += t[1];
   let r = Math.random() * total;
@@ -1217,4 +1329,4 @@ function weighted(table) {
   return table[0];
 }
 
-export { MODELS, SEA };
+export { MODELS, SEA, VARIANTS };
