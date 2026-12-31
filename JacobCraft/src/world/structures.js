@@ -6,6 +6,7 @@ import { SEA, HEIGHT } from './constants.js';
 import { RNG, hash2 } from '../core/noise.js';
 import { SB } from './structureBuilder.js';
 import { planLandmarks, buildLandmark, LANDMARKS, NO_CLEAR } from './landmarks.js';
+import { planDeep, DEEP } from './deep.js';
 
 const REGION = 384;
 // Plans are cached per generator: two worlds open in the same page (the title screen's and the player's) must never share them.
@@ -171,7 +172,10 @@ function regionStructures(gen, rx, rz) {
     list = list.filter(s => !(['ruin', 'ancient_ruin', 'wizard_tower', 'airstrip', 'plane_wreck'].includes(s.type) && touching(s.bbox, village.bbox)));
     village.avoid = list.filter(s => s !== village && s.type !== 'mineshaft' && touching(s.bbox, village.bbox)).map(s => s.bbox);
   }
+  if (gen.ver >= 3) planDeep(gen, rx, rz, REGION, list, touching);
   if (gen.ver >= 2) planLandmarks(gen, rx, rz, REGION, list, touching);
+  const den = list.find(s => s.type === 'brood_den'); // its way in is long: other digging gives way to it
+  if (den) list = list.filter(s => s.type !== 'dungeon' || !touching(s.bbox, den.bbox));
   regionCache.set(key, list);
   if (regionCache.size > 64) regionCache.delete(regionCache.keys().next().value);
   return list;
@@ -218,6 +222,8 @@ const ROOFS = {
   plains: [B.slate_shingle_stairs, B.clay_shingle_stairs], taiga: [B.slate_shingle_stairs, B.darkstone_brick_stairs], snowy: [B.slate_shingle_stairs, B.darkstone_brick_stairs],
   blossom: [B.slate_shingle_stairs, B.cherry_stairs], savanna: [B.clay_shingle_stairs, B.brick_stairs], jungle: [B.clay_shingle_stairs, B.palm_stairs], desert: [B.blue_tiles, B.teal_tiles, B.clay_shingles],
 };
+const HEARTH = new Set(['snowy', 'taiga']);
+const RUGS = { plains: [B.carpet_red, B.carpet_blue], taiga: [B.carpet_green, B.carpet_red], snowy: [B.carpet_red, B.carpet_blue], blossom: [B.carpet_white], savanna: [B.carpet_red], jungle: [B.carpet_green] };
 const FLOWERS = [B.flower_sunpetal, B.flower_rosebell, B.flower_skybloom, B.flower_pinkmallow, B.flower_frostlily];
 // [middle lane, edges], both as [block, weight]; lamp: what the street lights stand on
 const STREETS = {
@@ -380,9 +386,9 @@ function buildStreet(gen, ctx, s, plan, rd, style) {
 function buildHouse(gen, ctx, p, style, out, plan, pieceIndex, clearOnly) {
   const sb = new SB(ctx, p.x, p.y, p.z, p.rot);
   const { w, d } = p;
-  const r = new RNG(p.seed);
+  const r = new RNG(p.seed), cosy = gen.ver >= 3 && !gen.oldVillages; // newer worlds: hearths, rugs and shelves
   const H = p.kind === 'large' || p.kind === 'hall' ? 5 : 4;
-  const name = plan.s.style, neat = !gen.oldVillages, roofs = ROOFS[name] || ROOFS.plains, roof = roofs[(p.seed >>> 5) % roofs.length];
+  const name = plan.s.style, neat = !gen.oldVillages, roofs = ROOFS[name] || ROOFS.plains, roof = cosy && name === 'snowy' && (p.seed >>> 5) % 3 ? B.snowy_pine_stairs : roofs[(p.seed >>> 5) % roofs.length];
   if (neat && gen.ver >= 2 && name !== 'desert') { // newer worlds: every house has its own walls
     const walls = name === 'plains' ? [style.wall, B.plaster_cream, B.timber_frame, B.plaster_white] : name === 'taiga' ? [style.wall, style.wall, B.timber_frame] : name === 'savanna' ? [style.wall, B.plaster_terracotta, B.plaster_cream] : name === 'jungle' ? [style.wall, B.plaster_sage] : [style.wall, B.timber_frame];
     style = Object.assign({}, style, { wall: walls[(p.seed >>> 9) % walls.length] });
@@ -449,8 +455,7 @@ function buildHouse(gen, ctx, p, style, out, plan, pieceIndex, clearOnly) {
       if (i > 0 || neat) for (let x = xl + 1; x < xr; x++) { sb.set(x, y, 0, style.wall); sb.set(x, y, d - 1, style.wall); }
       if (xr - xl === 1) for (let z = -1; z <= d; z++) sb.set(xl, y + 1, z, style.slab), sb.set(xr, y + 1, z, style.slab);
     }
-    if (neat && w >= 7) for (let y = H + 2; y <= H + 4; y++) sb.set(w - 2, y, d - 2, y === H + 4 ? B.cobblestone_slab : style.base === B.cobblestone ? B.bricks : style.base); // chimney
-
+    if (neat && w >= 7 && !(cosy && HEARTH.has(name))) for (let y = H + 2; y <= H + 4; y++) sb.set(w - 2, y, d - 2, y === H + 4 ? B.cobblestone_slab : style.base === B.cobblestone ? B.bricks : style.base); // chimney
   }
   if (style.vines) for (let k = 0; k < 6; k++) { const z = r.irange(0, d - 1); sb.setIfAir(-1, r.irange(0, H - 1), z, B.vines, 1); }
   // interior
@@ -476,12 +481,24 @@ function buildHouse(gen, ctx, p, style, out, plan, pieceIndex, clearOnly) {
   if (r.next() < 0.6) {
     sb.set(w - 2, 0, 1, B.chest, 2);
     const [cx, cz] = sb.w(w - 2, 1);
-    if (cx >= ctx.x0 && cx < ctx.x0 + 16 && cz >= ctx.z0 && cz < ctx.z0 + 16) out.push({ type: 'chest', x: cx, y: p.y, z: cz, loot: job === 'blacksmith' ? 'smithy' : 'village' });
+    if (cx >= ctx.x0 && cx < ctx.x0 + 16 && cz >= ctx.z0 && cz < ctx.z0 + 16) out.push({ type: 'chest', x: cx, y: p.y, z: cz, loot: job === 'blacksmith' ? 'smithy' : job ? 'village_' + job : 'village' });
   }
   // light inside
   sb.set(Math.floor(w / 2), H - 1, Math.floor(d / 2), style.light === B.torch ? B.lantern : style.light, 1);
-  // carpet-ish rug
-  if (w >= 7) for (let x = 2; x < w - 2; x++) for (let z = 2; z < d - 2; z++) if (r.next() < 0.5) {}
+  if (cosy && !style.flat) {
+    // cold country: a stone hearth on the side wall, its brick chimney running up through the roof
+    if (HEARTH.has(name)) {
+      const hz = [Math.floor(d / 2), 1, 2].find(z => z >= 1 && z < d - 3 && !(z === 1 && w >= 7));
+      if (hz) {
+        sb.set(1, 0, hz, B.hearth, 1);
+        for (let y = 0; y <= H + 2; y++) sb.set(0, y, hz, B.bricks);
+        sb.set(-1, H, hz, B.bricks); sb.set(-1, H + 1, hz, B.bricks); sb.set(0, H + 3, hz, B.chimney);
+      }
+    }
+    const rug = RUGS[name] || RUGS.plains;
+    for (let x = 2; x <= w - 3; x++) for (let z = 2; z <= Math.max(2, d - 4); z++) if (sb.inChunk(x, z)) sb.setIfAir(x, 0, z, rug[(p.seed >>> 3) % rug.length]);
+    if (w >= 7) sb.setIfAir(w - 2, 2, Math.floor(d / 2), B.wall_shelf, 3);
+  }
   p.beds = bedPos;
   void plan; void pieceIndex;
 }
@@ -771,20 +788,29 @@ function buildMineshaft(gen, ctx, s, out) {
   walk(s.x, s.z, 0, 1, r.irange(20, 40), 0);
   const y = s.y;
   const T = gen.terrain;
+  const late = gen.ver >= 3; // newer worlds: rails, props under the walkways, and a crawler nest or two wrapped in webs
+  const sr = new RNG(s.seed ^ 0x5a5a), nests = [], mine = (x, z) => x >= ctx.x0 && x < ctx.x0 + 16 && z >= ctx.z0 && z < ctx.z0 + 16;
+  if (late) { nests.push(sr.irange(12, Math.max(13, segs.length - 1))); if (segs.length > 60 && sr.next() < 0.6) nests.push(sr.irange(12, segs.length - 1)); }
+  let si = -1;
   if (s.x >= ctx.x0 && s.x < ctx.x0 + 16 && s.z >= ctx.z0 && s.z < ctx.z0 + 16 && T.column(s.x, s.z, {}).height > Math.max(y + 7, SEA)) out.push({ type: 'npc', role: 'oldminer', x: s.x, y, z: s.z, seed: s.seed >>> 0 });
   for (const [x, z, dx, dz, i] of segs) {
+    si++;
     if (x < ctx.x0 - 2 || x > ctx.x0 + 17 || z < ctx.z0 - 2 || z > ctx.z0 + 17) continue;
     const surf = T.column(x, z, {}).height;
     if (y + 7 >= surf || surf < SEA) continue;
     const px = dz, pz = dx; // perpendicular
     for (let w = -1; w <= 1; w++) for (let h = 0; h < 3; h++) ctx.force(x + px * w, y + h, z + pz * w, 0, 0);
-    for (let w = -1; w <= 1; w++) { const b = ctx.get(x + px * w, y - 1, z + pz * w); if (b === 0 || b === B.lava || b === B.water) ctx.force(x + px * w, y - 1, z + pz * w, B.oak_planks, 0); }
+    for (let w = -1; w <= 1; w++) { const b = ctx.get(x + px * w, y - 1, z + pz * w); if (b === 0 || b === B.lava || b === B.water) { ctx.force(x + px * w, y - 1, z + pz * w, B.oak_planks, 0);
+      if (late && w !== 0 && i % 5 === 0) for (let k = 2; k < 30; k++) { const c = ctx.get(x + px * w, y - k, z + pz * w); if (c === -1 || (c !== 0 && c !== B.water && c !== B.lava && BLOCKS[c].solid)) break; ctx.force(x + px * w, y - k, z + pz * w, B.oak_fence, 0); } } }
+    if (late && i > 1 && sr.next() < 0.8) ctx.force(x, y, z, B.rail, dx !== 0 ? 1 : 0); // with gaps where they have rotted away
     if (i % 5 === 0) {
       ctx.force(x + px, y, z + pz, B.oak_fence, 0); ctx.force(x + px, y + 1, z + pz, B.oak_fence, 0);
       ctx.force(x - px, y, z - pz, B.oak_fence, 0); ctx.force(x - px, y + 1, z - pz, B.oak_fence, 0);
       for (let w = -1; w <= 1; w++) ctx.force(x + px * w, y + 2, z + pz * w, B.oak_planks, 0);
-      if (r.next() < 0.3) ctx.force(x, y + 1, z, B.torch, 0);
+      if (r.next() < 0.3) { if (late) ctx.force(x, y + 1, z, B.lantern, 1); else ctx.force(x, y + 1, z, B.torch, 0); }
     }
+    if (nests.includes(si) && mine(x, z)) { ctx.force(x, y, z, B.monster_spawner, 0); out.push({ type: 'spawner', x, y, z, mob: 'cave_crawler' }); }
+    if (nests.some(k => k !== si && Math.abs(k - si) < 6) && sr.next() < 0.5) ctx.force(x + px * sr.irange(-1, 1), y + sr.irange(0, 2), z + pz * sr.irange(-1, 1), B.cobweb, 0);
     if (r.next() < 0.04) ctx.force(x + px * (r.next() < 0.5 ? 1 : -1), y + 2, z + pz, B.cobweb, 0);
     if (r.next() < 0.012 && x >= ctx.x0 && x < ctx.x0 + 16 && z >= ctx.z0 && z < ctx.z0 + 16) {
       ctx.force(x + px, y, z + pz, B.chest, 0);
@@ -966,7 +992,7 @@ export function placeStructures(gen, ctx, cx, cz) {
         case 'dragon_roost': buildDragonRoost(gen, ctx, s, out); break;
         case 'airstrip': buildAirstrip(gen, ctx, s, out); break;
         case 'plane_wreck': buildPlaneWreck(gen, ctx, s, out); break;
-        default: if (LANDMARKS[s.type]) buildLandmark(gen, ctx, s, out);
+        default: if (DEEP[s.type]) DEEP[s.type](gen, ctx, s, out); else if (LANDMARKS[s.type]) buildLandmark(gen, ctx, s, out);
       }
     } catch (e) { console.error('structure build failed', s.type, e); }
   }
@@ -979,5 +1005,5 @@ export function villageNear(gen, cx, cz) { return nearbyStructures(gen, cx * 16 
 export function landmarksNear(gen, x, z, radius) { return nearbyStructures(gen, x - radius, z - radius, x + radius, z + radius); }
 // For /locate: list structures near a position
 export function locateStructures(gen, x, z, radius) {
-  return nearbyStructures(gen, x - radius, z - radius, x + radius, z + radius).map(s => ({ type: s.type, x: s.x, z: s.z }));
+  return nearbyStructures(gen, x - radius, z - radius, x + radius, z + radius).filter(s => s.type !== 'den_mouth').map(s => ({ type: s.type, x: s.mouth ? s.mouth[0] : s.x, z: s.mouth ? s.mouth[1] : s.z }));
 }

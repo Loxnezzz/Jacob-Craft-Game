@@ -2,6 +2,17 @@
 import { I } from './items.js';
 
 export const LOOT = {
+  village_farmer: [['wheat_item', 2, 6, 0.6], ['seeds', 3, 8, 0.6], ['carrot', 2, 5, 0.5], ['bread', 1, 3, 0.5], ['apple', 1, 2, 0.3], ['stone_hoe', 1, 1, 0.12], ['hay_bale', 1, 2, 0.2]],
+  village_fisher: [['raw_fish', 2, 5, 0.6], ['cooked_fish', 1, 3, 0.4], ['string', 1, 4, 0.4], ['fishing_rod', 1, 1, 0.2], ['oak_boat', 1, 1, 0.08], ['emerald', 1, 1, 0.15]],
+  village_librarian: [['book', 1, 3, 0.6], ['paper', 2, 6, 0.6], ['candle', 1, 3, 0.4], ['compass', 1, 1, 0.1], ['runic_tome', 1, 1, 0.04], ['emerald', 1, 2, 0.2]],
+  village_healer: [['berries', 2, 6, 0.6], ['glass_bottle', 1, 3, 0.5], ['healing_potion', 1, 1, 0.12], ['mushroom_red', 1, 3, 0.4], ['glowcap', 1, 2, 0.2], ['emerald', 1, 1, 0.15]],
+  village_builder: [['oak_planks', 4, 12, 0.6], ['stone_bricks', 4, 10, 0.5], ['ladder', 2, 6, 0.4], ['torch', 3, 8, 0.5], ['bricks', 2, 6, 0.3], ['iron_ingot', 1, 2, 0.15]],
+  village_hunter: [['arrow', 3, 10, 0.6], ['leather', 1, 3, 0.5], ['raw_venison', 1, 3, 0.4], ['feather', 2, 5, 0.4], ['bow', 1, 1, 0.1], ['flint', 1, 3, 0.3]],
+  village_merchant: [['emerald', 1, 4, 0.55], ['gold_ingot', 1, 2, 0.2], ['wool_white', 1, 4, 0.4], ['bread', 1, 2, 0.4], ['apple', 1, 3, 0.4], ['iron_nugget', 2, 6, 0.3]],
+  village_apprentice: [['glowdust', 1, 3, 0.4], ['book', 1, 2, 0.4], ['candle', 1, 2, 0.4], ['sunstone_shard', 1, 2, 0.2], ['bread', 1, 2, 0.4]],
+  pyramid: [['gold_ingot', 1, 4, 0.55], ['bone', 2, 5, 0.5], ['emerald', 1, 2, 0.35], ['sunstone_shard', 1, 3, 0.4], ['paper', 1, 3, 0.3], ['bread', 1, 2, 0.25], ['healing_potion', 1, 1, 0.15], ['golden_sword', 1, 1, 0.1], ['diamond', 1, 1, 0.06], ['clay_urn', 1, 2, 0.2]],
+  pyramid_secret: [['gold_ingot', 4, 8, 0.9], ['diamond', 1, 3, 0.55], ['emerald', 3, 6, 0.7], ['sunstone_shard', 3, 6, 0.6], ['gold_helmet', 1, 1, 0.3], ['gold_chestplate', 1, 1, 0.25], ['runic_tome', 1, 1, 0.25], ['gold_block', 1, 1, 0.3]],
+  pyramid_tomb: [['gold_ingot', 5, 10, 0.95], ['diamond', 2, 4, 0.6], ['emerald', 4, 8, 0.8], ['wayfinder_shard', 1, 1, 0.5], ['runic_tome', 1, 1, 0.35], ['sunstone_shard', 4, 8, 0.6], ['healing_potion', 1, 2, 0.5]],
   village: [['bread', 1, 3, 0.6], ['apple', 1, 3, 0.5], ['wheat_item', 2, 6, 0.4], ['iron_ingot', 1, 2, 0.25], ['emerald', 1, 3, 0.35], ['seeds', 2, 5, 0.4], ['torch', 2, 6, 0.4], ['leather', 1, 3, 0.2], ['carrot', 1, 4, 0.3]],
   smithy: [['iron_ingot', 1, 4, 0.7], ['iron_pickaxe', 1, 1, 0.2], ['iron_sword', 1, 1, 0.2], ['iron_helmet', 1, 1, 0.15], ['coal', 2, 6, 0.6], ['gold_ingot', 1, 2, 0.2], ['diamond', 1, 1, 0.06], ['copper_ingot', 2, 6, 0.4], ['emerald', 1, 2, 0.3], ['rifle_rounds', 8, 24, 0.2]],
   ruins: [['gold_ingot', 1, 3, 0.4], ['emerald', 1, 2, 0.3], ['iron_ingot', 1, 3, 0.4], ['bone', 1, 4, 0.5], ['book', 1, 2, 0.3], ['saddle', 1, 1, 0.15], ['diamond', 1, 1, 0.08], ['arrow', 2, 8, 0.4], ['flint', 1, 3, 0.3]],
@@ -38,6 +49,8 @@ const MORE = {
   treehouse: [['binoculars', 1, 1, 0.25], ['cookie', 2, 5, 0.4]], ancient: [['round_glasses', 1, 1, 0.2]], wizard: [['round_glasses', 1, 1, 0.3], ['glasses_3d', 1, 1, 0.12]],
 };
 for (const k in MORE) LOOT[k].push(...MORE[k]);
+for (const k in LOOT) if (k.startsWith('village_')) LOOT[k].push(...MORE.village.slice(0, 3)); // every household likes a treat
+LOOT.dungeon.push(['wayfinder_shard', 1, 1, 0.08]); LOOT.royal.push(['wayfinder_shard', 1, 1, 0.35]); LOOT.sky.push(['wayfinder_shard', 1, 2, 0.4]);
 
 export function rollLoot(table, inv) {
   const t = LOOT[table] || LOOT.village;

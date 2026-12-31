@@ -6,6 +6,7 @@ import { Terrain } from './terrain.js';
 import { Simplex, RNG, hash2, hash3 } from '../core/noise.js';
 import { TREES } from './trees.js';
 import { placeStructures, structureExclusion, villageNear } from './structures.js';
+import { spawnerRoom, dripstone } from './deep.js';
 
 class TRNG extends RNG {
   constructor(seed, salt) { super(seed); this.salt = salt; }
@@ -91,13 +92,14 @@ const ORE_HOSTS = {
   [B.niter_ore]: new Set([B.sandstone, B.baked_clay_orange, B.baked_clay_red, B.baked_clay_yellow, B.baked_clay_white, B.baked_clay_brown, B.baked_clay_gray]),
 };
 
+const CAVE_GROWTH = new Set([B.glowcap, B.fern, B.mushroom_brown, B.cave_spike, B.dripstone]);
 const NATURAL = new Set([B.stone, B.dirt, B.grass, B.sand, B.red_sand, B.gravel, B.clay, B.snowy_grass, B.forest_floor, B.moss_block, B.mud, B.granite, B.marble, B.sandstone, B.ash, B.basalt, B.scorched_stone, B.snow_block, B.darkstone, B.mammoth_trail].filter(v => v !== undefined));
 const LEAVES = new Set(BLOCK_LIST.filter(b => b.name.endsWith('_leaves')).map(b => b.id));
 const ORE_IDS = new Set(BLOCK_LIST.filter(b => b.name.endsWith('_ore') || b.name.startsWith('baked_clay') || ['magma', 'frost_ice', 'ice', 'packed_ice', 'obsidian', 'glacier_ice'].includes(b.name)).map(b => b.id));
 const CLAY_BANDS = [B.baked_clay_orange, B.baked_clay_red, B.baked_clay_yellow, B.baked_clay_orange, B.baked_clay_white, B.baked_clay_brown, B.baked_clay_orange, B.baked_clay_red, B.baked_clay_gray, B.baked_clay_yellow, B.baked_clay_orange, B.baked_clay_white];
 
 export class WorldGen {
-  // ver: which land a world was made with (1: before the pretty biomes). Old worlds keep their land, so nothing they hold is cut off.
+  // ver: which land a world was made with (1: before the pretty biomes, 2: before the pyramid, dens and spawner rooms). Old worlds keep their land, so nothing they hold is cut off.
   constructor(seed, ver = 1) {
     this.seed = seed >>> 0; this.ver = ver;
     this.oldVillages = false; // true while working out how a village looked before its roofs and streets were redone
@@ -385,6 +387,7 @@ export class WorldGen {
     }
 
     if (this.ver >= 2) this.caveGardens(cx, cz, blocks, surfaceY);
+    if (this.ver >= 3) dripstone(this, cx, cz, blocks, surfaceY);
 
     // ---------- features context ----------
     const ctx = {
@@ -425,6 +428,7 @@ export class WorldGen {
 
     // ---------- structures (before trees so trees can avoid them) ----------
     const structInfo = placeStructures(this, ctx, cx, cz);
+    if (this.ver >= 3) spawnerRoom(this, ctx, cx, cz, surfaceY, structInfo, (b) => NATURAL.has(b) || ORE_IDS.has(b) || CAVE_GROWTH.has(b));
 
     // ---------- trees (neighbor-aware) ----------
     const tmpCol = {};

@@ -26,7 +26,7 @@ const PLACES = [
 export function planLandmarks(gen, rx, rz, REGION, list, touching) {
   const r = new RNG(hash2(rx, rz, gen.seed ^ 0x6a09e6)), T = gen.terrain, col = (x, z) => T.column(x, z, {});
   const spot = (m) => [rx * REGION + m + r.irange(0, REGION - 2 * m), rz * REGION + m + r.irange(0, REGION - 2 * m)];
-  const free = (s, pad = 6) => !list.some(q => q.type !== 'mineshaft' && q.type !== 'dungeon' && touching(s.bbox, q.bbox, pad));
+  const free = (s, pad = 6) => !list.some(q => q.type !== 'mineshaft' && q.type !== 'dungeon' && q.type !== 'brood_den' && touching(s.bbox, q.bbox, pad));
   const add = (type, x, y, z, R, more = {}) => { const s = Object.assign({ type, x, z, y, rot: r.irange(0, 3), seed: r.nextInt(), bbox: [x - R, z - R, x + R, z + R] }, more); if (!free(s)) return false; list.push(s); return true; };
   for (const P of PLACES) {
     const go = r.next() < P.chance;
@@ -395,4 +395,4 @@ export const LANDMARKS = {
 };
 export function buildLandmark(gen, ctx, s, out) { LANDMARKS[s.type](new LB(gen, ctx, s, out), s); }
 // these leave the ground above or below them alone
-export const NO_CLEAR = new Set(['mineshaft', 'dungeon', 'sky_island', 'pirate_ship']);
+export const NO_CLEAR = new Set(['mineshaft', 'dungeon', 'brood_den', 'sky_island', 'pirate_ship']);

@@ -257,6 +257,8 @@ for (const [kind, label, c1, c2] of [
 ]) item('spawn_egg_' + kind, label + ' Spawn Egg', { art: 'spawn_egg', egg: kind, eggCol: [c1, c2], desc: 'Right click the ground to hatch it.' });
 for (const [kind, label, c1, c2] of [['grave_lord', 'Grave Lord', '#2c4a38', '#e8c050'], ['broodmother', 'Broodmother', '#4a2a4c', '#c070ff'], ['mire_matriarch', 'Mire Matriarch', '#2c4a34', '#a8e060'], ['sandstalker_alpha', 'Sandstalker Alpha', '#a8583a', '#ffcc40'], ['wraith_queen', 'Wraith Queen', '#d8ecff', '#9ae8ff'], ['cinder_tyrant', 'Cinder Tyrant', '#3a1410', '#ff8a2a']])
   item('spawn_egg_' + kind, label + ' Spawn Egg', { art: 'spawn_egg', egg: kind, eggCol: [c1, c2], rare: true, desc: 'A champion: crowned, clever and dangerous. Right click the ground to hatch it.' });
+item('spawn_egg_husk_king', 'Ankhuret Spawn Egg', { art: 'spawn_egg', egg: 'husk_king', eggCol: ['#d8cdb0', '#e0b030'], rare: true, desc: 'The buried king of the Sunken Pyramid. Right click the ground to hatch him, then step back!' });
+item('spawn_egg_scarab', 'Tomb Scarab Spawn Egg', { art: 'spawn_egg', egg: 'scarab', eggCol: ['#1a5a5a', '#d8a830'], desc: 'Right click the ground to hatch it.' });
 item('shotgun_shell', 'Shotgun Shell', { art: 'shell', stack: 32, desc: 'For the double-barrel shotgun.' });
 item('flint_knife', 'Flint Knife', { art: 'knife', pal: 'stone', stack: 1, tool: { type: 'knife', dur: 90, dmg: 3, atkSpeed: 2.6 }, desc: 'Small, but quick.' });
 item('iron_knife', 'Iron Knife', { art: 'knife', pal: 'iron', stack: 1, tool: { type: 'knife', dur: 200, dmg: 4.5, atkSpeed: 2.6 }, desc: 'Small, but quick.' });

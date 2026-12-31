@@ -147,7 +147,7 @@ class App {
   async createWorld(name, seedText, gamemode) {
     if (!seedText) seedText = String(Math.floor(Math.random() * 2 ** 31));
     const seed = /^-?\d+$/.test(seedText) ? (Number(seedText) >>> 0) : hashString(seedText);
-    const meta = { id: 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name, seedText, seed, ver: 2, gamemode, created: Date.now(), lastPlayed: Date.now() };
+    const meta = { id: 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name, seedText, seed, ver: 3, gamemode, created: Date.now(), lastPlayed: Date.now() };
     await this.db.putWorld(meta);
     this.playWorld(meta);
   }
@@ -162,7 +162,7 @@ class App {
     let h; try { h = await net.connect(me); } catch (e) { this.menus.message('Could not join', e.message, () => this.mp.title()); return; }
     this.menus.loading('Building terrain…');
     this.backdrop.show(false);
-    await this.enterWorld({ id: null, name: h.world, seed: h.seed >>> 0, ver: h.ver === 2 ? 2 : 1, seedText: String(h.seedText).slice(0, 60), gamemode: h.gamemode, player: h.player, spawn: h.spawn, dayTime: h.time && h.time.t, day: h.time && h.time.d }, net);
+    await this.enterWorld({ id: null, name: h.world, seed: h.seed >>> 0, ver: h.ver === 3 || h.ver === 2 ? h.ver : 1, seedText: String(h.seedText).slice(0, 60), gamemode: h.gamemode, player: h.player, spawn: h.spawn, dayTime: h.time && h.time.t, day: h.time && h.time.d }, net);
   }
   async enterWorld(meta, net) {
     this.audio.init();

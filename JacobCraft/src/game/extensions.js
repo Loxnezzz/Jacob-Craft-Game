@@ -13,6 +13,8 @@ import '../mobs/boomcap.js';
 import { installStalkers } from '../mobs/stalkers.js';
 import { installChampions } from '../mobs/champions.js';
 import { installGuardians } from '../mobs/guardian.js';
+import '../mobs/pyramid.js';
+import { installDeep, cleanDeep } from '../mobs/deep.js';
 import { installKaiju, spawnY } from '../mobs/kaiju.js';
 import { installFirearms } from './firearms.js';
 import { ITEMS, I, enchLevel } from './items.js';
@@ -49,7 +51,7 @@ export function installExtensions(game) {
     bosses: [...game.bossMarkers.values()],
     dragons: [...game.dragonMarkers.values()],
     populated: game.mobs ? [...game.mobs.populated].slice(-20000) : [],
-    guardians: game.guardians, wick: game.wick,
+    guardians: game.guardians, wick: game.wick, deep: game.deep,
   });
   game.loadExtra = (meta) => {
     game.pendingLoot = new Map(meta.pendingLoot || []);
@@ -57,6 +59,7 @@ export function installExtensions(game) {
     game.dragonMarkers = new Map((meta.dragons || []).map(b => [b.id, b]));
     game.mainGen = new WorldGen(meta.seed >>> 0, meta.ver || 1);
     const plain = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+    game.deep = cleanDeep(meta.deep);
     game.guardians = plain(meta.guardians); game.wick = Object.assign({ last: -1e9, seen: 0, clock: 0 }, plain(meta.wick));
   };
 
@@ -226,7 +229,7 @@ export function installExtensions(game) {
         if (m.defeated || game.bossAlive.has(m.id)) continue;
         if (far(m) > 80 || !w.isLoaded(m.x, m.z) || !w.isLoaded(m.x + 16, m.z + 16) || !w.isLoaded(m.x - 16, m.z - 16)) continue;
         let y = m.y;
-        if (m.kind !== 'desert_titan') { const gy = game.mobs.groundAt(m.x, m.z); if (gy > 0) y = gy; }
+        if (m.kind !== 'desert_titan' && m.kind !== 'husk_king') { const gy = game.mobs.groundAt(m.x, m.z); if (gy > 0) y = gy; }
         const b = createMob(game, m.kind, m.x, y, m.z, { markerId: m.id });
         game.entities.add(b);
         game.bossAlive.set(m.id, b);
@@ -351,6 +354,7 @@ export function installExtensions(game) {
   installKaiju(game);
   installChampions(game);
   installGuardians(game);
+  installDeep(game);
   installStalkers(game);
   installPlanes(game);
   installDecor(game);

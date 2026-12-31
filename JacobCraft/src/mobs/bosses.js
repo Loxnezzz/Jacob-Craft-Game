@@ -228,7 +228,7 @@ export class Boss extends Mob {
     const dp = Math.hypot(p.x - this.x, p.z - this.z);
     if (!this.awake) {
       this.sleepIdle(dt);
-      if (dp < this.def.wake && !p.creative && !p.dead && Math.abs(p.y - this.y) < 14) this.wake();
+      if (dp < this.def.wake && !p.creative && !p.dead && Math.abs(p.y - this.y) < (this.def.wakeY || 14)) this.wake();
     } else {
       // reset when the player leaves or dies
       if (p.dead || dp > 72 || p.creative) {

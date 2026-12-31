@@ -21,6 +21,7 @@ const THEMES = {
   desert_titan: { tempo: 0.5, root: 61.7, scale: [0, 1, 4, 5, 7, 8], lead: 'sawtooth', lp: 1800 },
   frost_wyrm: { tempo: 0.42, root: 82.4, scale: [0, 3, 7, 10, 12], lead: 'sine', lp: 6000, bells: true },
   volcanic_behemoth: { tempo: 0.4, root: 49, scale: [0, 1, 3, 6, 7], lead: 'square', lp: 1200 },
+  husk_king: { tempo: 0.46, root: 58.3, scale: [0, 1, 4, 5, 7, 8, 11], lead: 'sawtooth', lp: 1500, horn: true },
   stormjaw: { tempo: 0.38, root: 49, scale: [0, 1, 3, 6, 8, 11], lead: 'sawtooth', lp: 1500, horn: true },
   reefmaw: { tempo: 0.46, root: 43.7, scale: [0, 1, 5, 6, 8, 12], lead: 'sawtooth', lp: 1000, horn: true },
 };
