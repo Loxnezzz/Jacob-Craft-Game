@@ -1807,6 +1807,135 @@ G.campfire_coals = (img) => {
   }
 };
 
+// ---- from the older version ----
+function blanket(img, base) {
+  woolPattern(img, base);
+  const c = hex(base), dark = c.map(v => v * 0.62), light = c.map(v => Math.min(1, v * 1.25 + 0.05));
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const e = Math.min(x, y, 31 - x, 31 - y);
+    if (e === 1) img.set(x, y, light);
+    else if (e === 0) img.set(x, y, dark);
+    else if ((x + y) % 8 === 0 && e > 3) img.set(x, y, dark.map((v, i) => v * 0.5 + c[i] * 0.5));   // quilting
+  }
+}
+G.blanket_red = (img) => blanket(img, '#a8242c');
+G.blanket_blue = (img) => blanket(img, '#2a4e9a');
+G.blanket_green = (img) => blanket(img, '#3a7a2e');
+G.blanket_yellow = (img) => blanket(img, '#d8a822');
+G.blanket_purple = (img) => blanket(img, '#6a3a9a');
+G.blanket_white = (img) => blanket(img, '#e2ded6');
+G.bed_pillow = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const e = Math.min(x, y, 31 - x, 31 - y);
+    img.set(x, y, pal(['#c8c4bc', '#e2ded6', '#f2efe8', '#fbf9f4'], Math.min(1, e / 9) * 0.8 + ihash(x, y, 2) * 0.15));
+    img.H(x, y, Math.min(1, e / 8));
+  }
+};
+G.bed_mattress = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const stripe = (x % 8) < 2;
+    img.set(x, y, stripe ? hex('#b8c4d4') : pal(['#e4ded0', '#eee8dc', '#f6f2e8'], ihash(x, y, 2)));
+    img.H(x, y, (x % 8) === 4 && (y % 8) === 4 ? 0 : 0.6);
+  }
+};
+G.dark_iron = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const n = vnoise(x, y, 6, img.seed), edge = Math.min(x, y, 31 - x, 31 - y) < 2;
+    img.set(x, y, pal(['#1e1e22', '#2c2c32', '#3a3a42', '#4a4a52'], n * 0.7 + (edge ? 0.3 : 0)));
+    img.H(x, y, n * 0.5 + (edge ? 0.5 : 0)); img.S(x, y, 0.55); img.M(x, y, 0.8);
+  }
+};
+G.paper_lantern = (img) => {
+  // warm red paper between thin bamboo ribs, glowing from within
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const rib = (y % 8) === 0, seam = (x % 16) === 0;
+    const glow = 1 - Math.abs(x % 16 - 8) / 10;
+    img.set(x, y, rib || seam ? hex('#4a2410') : pal(['#7a160e', '#a8241a', '#c83a22', '#e86030'], glow * 0.85 + ihash(x, y, 3) * 0.12));
+    img.H(x, y, rib || seam ? 1 : 0.4);
+  }
+};
+G.moth_glass = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const frame = (x & 15) < 2 || (y & 15) < 2;
+    const moth = ((x * 7 + y * 13) % 29 === 0) && !frame;
+    img.set(x, y, frame ? hex('#2e2e34') : moth ? hex('#4a4a3a') : pal(['#8ab47a', '#b8dca0', '#e2f6d0', '#ffffff'], 1 - Math.hypot((x & 15) - 8, (y & 15) - 9) / 9));
+  }
+};
+G.brass = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const n = vnoise(x, y, 6, img.seed);
+    img.set(x, y, pal(['#6a4a14', '#a8781e', '#d8a838', '#f0d070'], 0.35 + n * 0.5 + (y < 3 ? 0.2 : 0)));
+    img.H(x, y, n * 0.4); img.S(x, y, 0.8); img.M(x, y, 0.9);
+  }
+};
+G.shelf_goods = (img) => {
+  // book spines, jars and a little pot, in bands
+  const cols = ['#8a2a22', '#2a4a8a', '#3a6a2a', '#a8782a', '#5a2a6a', '#2a5a5a', '#c8b890'];
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const spine = Math.floor(x / 3);
+    const c = cols[(spine * 5 + (y > 15 ? 3 : 0)) % cols.length];
+    const band = (y % 16) === 4 || (y % 16) === 12;
+    img.set(x, y, x % 3 === 2 ? hex('#2a1e14') : band ? hex('#e0c870') : pal([c, c], 0.5 + ihash(x, y, 2) * 0.2));
+    img.H(x, y, x % 3 === 2 ? 0 : 0.7);
+  }
+};
+G.urn = (img) => {
+  // terracotta with a dark painted band and little wave marks
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const band = y >= 12 && y <= 18, wave = band && ((x + Math.round(Math.sin(y) * 2)) % 6 === 0);
+    img.set(x, y, band ? (wave ? hex('#e8c890') : hex('#3a2418')) : pal(['#9a4a24', '#b85e30', '#c8703a'], ihash(x, y, 3) * 0.6 + 0.2));
+    img.H(x, y, band ? 0.6 : 0.4);
+  }
+};
+G.spawner = (img) => {
+  // a black iron cage: thick frame, bars every 4 px, a dim ember glow deep inside
+  img.clear(); img.wrap = false;
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const e = Math.min(x, y, 31 - x, 31 - y);
+    const bar = e < 2 || x % 6 === 2 || y % 6 === 2;
+    if (bar) {
+      const shine = (x + y) % 5 === 0 ? 0.25 : 0;
+      img.set(x, y, pal(['#141418', '#24242a', '#34343c', '#4a4a54'], 0.3 + ihash(x, y, img.seed) * 0.35 + shine), 1);
+      img.H(x, y, e < 2 ? 0.9 : 0.7); img.S(x, y, 0.55); img.M(x, y, 0.8);
+    } else {
+      const d = Math.hypot(x - 15.5, y - 15.5) / 16;
+      if (d < 0.55 && ihash(x, y, 7) > 0.55) img.set(x, y, pal(['#3a0c08', '#6a1a0c', '#a8381a'], 1 - d * 1.6), 0.85);
+    }
+  }
+};
+G.rail = (img) => {
+  img.clear(); img.wrap = false;
+  // wooden sleepers across, two iron rails along
+  for (let k = 0; k < 4; k++) for (let y = k * 8 + 2; y < k * 8 + 6; y++) for (let x = 2; x < 30; x++) {
+    img.set(x, y, pal(['#4a3018', '#5c3c1e', '#6e4a26'], ihash(x, y, 2) * 0.8 + (x % 7 === 0 ? -0.2 : 0)), 1); img.H(x, y, 0.4);
+  }
+  for (const rx of [6, 24]) for (let y = 0; y < TS; y++) for (let x = rx; x < rx + 3; x++) {
+    img.set(x, y, x === rx + 1 ? hex('#c8c8cc') : hex('#7a7a80'), 1); img.H(x, y, 0.9); img.M(x, y, 0.9); img.S(x, y, 0.6);
+  }
+};
+G.dripstone = (img) => {
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const streak = vnoise2(x, y, 10, 3, img.seed);
+    img.set(x, y, pal(['#5e4a3c', '#6e5848', '#806856', '#927a64', '#a48c74'], streak * 0.8 + ihash(x, y, img.seed) * 0.25));
+    img.H(x, y, streak);
+  }
+};
+G.cave_spike = (img) => {
+  img.clear(); img.wrap = false;
+  // two or three pointed spikes rising from the floor
+  for (const [cx, w0, h] of [[16, 7, 30], [8, 4, 16], [24, 4.5, 20]]) {
+    for (let y = 0; y < h; y++) {
+      const hw = w0 * (1 - y / h);
+      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+        if (x < 0 || x > 31 || Math.abs(x - cx) > hw) continue;
+        const py = 31 - y;
+        img.set(x, py, pal(['#5a4636', '#76604c', '#927a62', '#ab9276'], 0.35 + (x - cx) / (hw + 1) * -0.3 + ihash(x, py, 4) * 0.25), 1);
+      }
+    }
+  }
+};
+
+
 // smoothness defaults per texture (0..1)
 const SMOOTH = {
   stone: 0.12, cobblestone: 0.08, sand: 0.05, gravel: 0.1, dirt: 0.04, grass_top: 0.08, clay: 0.25, marble: 0.5,

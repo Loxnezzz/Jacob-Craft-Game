@@ -224,7 +224,7 @@ export class Interaction {
       if (crit) { g.particles.crit(e.x, e.y + e.h * 0.7, e.z); g.audio && g.audio.play('crit', e); }
       if (g.hitStop) { if (e.deathT >= 0 || e.dead) g.hitStop(0.085); else if (crit || dmg >= 6 || type === 'mace') g.hitStop(0.05); else if (dmg >= 3) g.hitStop(0.025); }
       g.onMeleeHit && g.onMeleeHit(e, { type, dmg, crit, backstab, charge, stack: s });
-      if (tool) this.damageHeld(type === 'sword' || type === 'dagger' || type === 'spear' || type === 'mace' ? 1 : 2);
+      if (tool) this.damageHeld(type === 'sword' || type === 'dagger' || type === 'knife' || type === 'spear' || type === 'mace' ? 1 : 2);
       if (p.sprinting) p.sprinting = false;
     }
   }
@@ -388,6 +388,7 @@ export class Interaction {
     }
     if (bd.interact === 'bed') { g.trySleep && g.trySleep(t.x, t.y, t.z); return true; }
     if (bd.interact === 'brewing' && g.ui.openBrewing) { g.ui.openBrewing(t.x, t.y, t.z); return true; }
+    if (bd.interact === 'sign') { g.editSign(t.x, t.y, t.z); return true; }
     if (bd.interact === 'campfire' && g.useCampfire) return g.useCampfire(t.x, t.y, t.z, p.held());
     if (bd.seat && g.sitOn) return g.sitOn(t.x, t.y, t.z);
     if (bd.interact === 'enchanting' && g.ui.openEnchanting) { g.ui.openEnchanting(t.x, t.y, t.z); return true; }

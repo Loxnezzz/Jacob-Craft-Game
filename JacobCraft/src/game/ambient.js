@@ -2,7 +2,7 @@
 // gulls over the sea, hawks circling high over dry land, butterflies over flowers and fireflies at night.
 // One lightweight manager entity simulates and renders everything (no per-critter Mob overhead).
 import { Entity } from './entities.js';
-import { BLOCKS, B, IS_LIQUID } from '../world/blocks.js';
+import { BLOCKS, BLOCK_LIST, B, IS_LIQUID } from '../world/blocks.js';
 import { BIOME } from '../world/biomes.js';
 import { mat4 } from '../core/math.js';
 import { PAT } from '../mobs/models.js';
@@ -27,7 +27,7 @@ const BIOME_BIRDS = {
 };
 const BUTTERFLY_COLS = [[C('#f0a020'), C('#2a2a2a')], [C('#4aa0f0'), C('#1a2a4a')], [C('#f0f0f0'), C('#c8c8c8')], [C('#e04a8a'), C('#5a1a3a')], [C('#f0e040'), C('#4a3a10')]];
 const FLOWERS = new Set();
-for (const b of BLOCKS) if (b.name.startsWith('flower_')) FLOWERS.add(b.id);
+for (const b of BLOCK_LIST) if (b.name.startsWith('flower_')) FLOWERS.add(b.id);
 
 function rnd(a, b) { return a + Math.random() * (b - a); }
 

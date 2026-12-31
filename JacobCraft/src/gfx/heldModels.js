@@ -120,6 +120,47 @@ export function heldModel(it, st = {}) {
     }
     return out;
   }
+  if (type === 'gun' && it.tool.gun === 'lobber') {
+    const TUBE = C('#4a5058'), TUBE_L = C('#6a727c'), REDT = C('#c8382c'), REDT_D = C('#8a2018');
+    A(-0.055, 0.03, -0.62, 0.055, 0.14, 0.08, TUBE, PAT.metal, TUBE_L);          // fat tube
+    for (const z of [-0.6, -0.34, -0.06]) A(-0.064, 0.021, z - 0.035, 0.064, 0.149, z, BRASS, PAT.metal, BRASS_D);   // bands
+    A(-0.047, 0.038, -0.632, 0.047, 0.132, -0.615, GUN, PAT.metal);               // dark bore
+    if (st.loaded) {
+      A(-0.044, 0.041, -0.67, 0.044, 0.129, -0.6, REDT, PAT.cloth, REDT_D);         // the charge, nose out
+      A(-0.045, 0.07, -0.674, 0.045, 0.1, -0.6, C('#e8e0c8'), PAT.cloth);         // its paper band
+      L([0, 0.085, -0.67], [0, 0.11, -0.71], 0.006, 0.006, STRING, PAT.flat);      // fuse
+    }
+    A(-0.06, 0.025, 0.08, 0.06, 0.145, 0.12, BRASS, PAT.metal, BRASS_D);         // breech cap
+    A(-0.01, 0.14, -0.2, 0.01, 0.175, -0.16, GUN_L, PAT.metal);                  // sight
+    A(-0.008, 0.14, -0.58, 0.008, 0.165, -0.56, GUN_L, PAT.metal);
+    L([0, 0.035, -0.02], [0, -0.1, 0.04], 0.04, 0.055, WOOD, PAT.bark, WOOD_D);  // grip
+    A(-0.03, -0.04, -0.3, 0.03, 0.035, -0.22, WOOD, PAT.bark, WOOD_D);           // fore-grip
+    L([0, 0.06, 0.1], [0, -0.03, 0.36], 0.05, 0.08, WOOD, PAT.bark, WOOD_D);     // shoulder stock
+    A(-0.004, 0.0, -0.075, 0.004, 0.03, -0.06, GUN_L, PAT.metal);                // trigger
+    return out;
+  }
+  if (type === 'gun' && it.tool.gun === 'shotgun') {
+    // side-by-side double barrel: dark steel tubes on a walnut fore-end, a break-open hinge, a long stock
+    for (const x of [-0.019, 0.019]) {
+      A(x - 0.017, 0.052, -0.66, x + 0.017, 0.086, -0.02, GUN, PAT.metal, GUN_L);
+      A(x - 0.012, 0.057, -0.664, x + 0.012, 0.081, -0.655, C('#101216'), PAT.flat);   // bores
+    }
+    A(-0.004, 0.084, -0.64, 0.004, 0.094, -0.04, GUN_L, PAT.metal);               // rib between the barrels
+    A(-0.004, 0.092, -0.65, 0.004, 0.102, -0.628, BRASS, PAT.metal, BRASS_D);      // bead sight
+    A(-0.03, 0.026, -0.42, 0.03, 0.058, -0.16, WOOD, PAT.bark, WOOD_D);            // fore-end
+    A(-0.033, 0.024, -0.04, 0.033, 0.09, 0.06, GUN_L, PAT.metal, GUN);             // receiver
+    for (const x of [-0.016, 0.016]) L([x, 0.08, 0.05], [x, 0.11, 0.075], 0.008, 0.012, GUN, PAT.metal);   // twin hammers
+    L([0, 0.05, 0.05], [0, -0.06, 0.4], 0.05, 0.078, WOOD, PAT.bark, WOOD_D);       // stock
+    A(-0.027, -0.08, 0.36, 0.027, -0.0, 0.41, C('#2a1a10'), PAT.cloth);            // butt pad
+    A(-0.004, -0.004, -0.06, 0.004, 0.026, 0.02, GUN_L, PAT.metal);                // trigger guard
+    A(-0.003, 0.006, -0.03, 0.003, 0.026, -0.02, GUN, PAT.metal);
+    if (st.load > 0 && !st.loaded) {
+      // broken open while loading: shells showing in the breech
+      A(-0.04, 0.05, -0.025, -0.002, 0.088, -0.005, C('#c8382c'), PAT.cloth);
+      A(0.002, 0.05, -0.025, 0.04, 0.088, -0.005, C('#c8382c'), PAT.cloth);
+    }
+    return out;
+  }
   if (type === 'gun' && it.tool.gun === 'pistol') {
     A(-0.017, 0.05, -0.36, 0.017, 0.084, 0.0, GUN, PAT.metal, GUN_L);       // barrel
     A(-0.021, 0.046, -0.378, 0.021, 0.088, -0.35, BRASS, PAT.metal, BRASS_D); // muzzle ring

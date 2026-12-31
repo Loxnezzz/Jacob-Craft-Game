@@ -26,6 +26,19 @@ export function rleDecode(r, len) {
   return out;
 }
 
+// Block ids go up to a few thousand, but nearly every chunk only uses the first 256. Those are kept as single bytes, exactly
+// like in older versions, and the high part is only there when a chunk needs it.
+export function splitBlocks(blocks) {
+  let far = false; for (let i = 0; i < blocks.length; i++) if (blocks[i] > 255) { far = true; break; }
+  const lo = Uint8Array.from(blocks, v => v & 255);
+  return { b: rleEncode(lo), h: far ? rleEncode(Uint8Array.from(blocks, v => v >> 8)) : null };
+}
+export function joinBlocks(b, h) {
+  const out = Uint16Array.from(rleDecode(b, CHUNK_VOL));
+  if (h && h.length) { const hi = rleDecode(h, CHUNK_VOL); for (let i = 0; i < out.length; i++) out[i] |= hi[i] << 8; }
+  return out;
+}
+
 function req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 
 export class SaveDB {
@@ -64,11 +77,12 @@ export class SaveDB {
     await this.open();
     const d = await req(this.store('chunks').get(worldId + '|' + key));
     if (!d) return null;
-    return { blocks: rleDecode(d.b, CHUNK_VOL), meta: rleDecode(d.m, CHUNK_VOL), v: d.v || 1 }; // v 1: saved before villages were redone
+    return { blocks: joinBlocks(d.b, d.h), meta: rleDecode(d.m, CHUNK_VOL), v: d.v || 1 }; // v 1: saved before villages were redone
   }
   async putChunk(worldId, key, blocks, meta) {
     await this.open();
-    return req(this.store('chunks', 'readwrite').put({ b: rleEncode(blocks), m: rleEncode(meta), v: 2 }, worldId + '|' + key));
+    const s = splitBlocks(blocks), d = { b: s.b, m: rleEncode(meta), v: 2 }; if (s.h) d.h = s.h;
+    return req(this.store('chunks', 'readwrite').put(d, worldId + '|' + key));
   }
 }
 

@@ -46,6 +46,11 @@ shaped(['C', 'S'], { C: 'sunstone_shard', S: 'stick' }, 'torch', 6, 'basic');
 shaped(['S.S', 'SSS', 'S.S'], { S: 'stick' }, 'ladder', 3, 'building');
 shaped(['PP', 'PP', 'PP'], { P: '#planks' }, 'oak_door', 3, 'building');
 shaped(['PSP', 'PSP'], { P: '#planks', S: 'stick' }, 'oak_fence', 3, 'building');
+shaped(['WWW', 'PPP'], { W: 'wool_blue', P: '#planks' }, 'bed_blue', 1, 'basic');
+shaped(['WWW', 'PPP'], { W: 'wool_green', P: '#planks' }, 'bed_green', 1, 'basic');
+shaped(['WWW', 'PPP'], { W: 'wool_yellow', P: '#planks' }, 'bed_yellow', 1, 'basic');
+shaped(['WWW', 'PPP'], { W: 'wool_purple', P: '#planks' }, 'bed_purple', 1, 'basic');
+shaped(['WWW', 'PPP'], { W: 'wool_white', P: '#planks' }, 'bed_white', 1, 'basic');
 shaped(['WWW', 'PPP'], { W: '#wool', P: '#planks' }, 'bed', 1, 'basic');
 shaped(['PPP', 'BBB', 'PPP'], { P: '#planks', B: 'book' }, 'bookshelf', 1, 'building');
 shaped(['RRR'], { R: 'reeds' }, 'paper', 3, 'misc');
@@ -268,6 +273,31 @@ export function matchCrafting(grid, w, h) {
 }
 
 // ---- smelting ----
+// ---- from the older version ----
+shaped(['III', 'FTI', 'W..'], { I: 'iron_ingot', F: 'flint', T: 'tnt', W: '#planks' }, 'tnt_launcher', 1, 'combat');
+shaped(['F', 'S'], { F: 'flint', S: 'stick' }, 'flint_knife', 1, 'combat');
+shaped(['N', 'I', 'S'], { N: 'iron_nugget', I: 'iron_ingot', S: 'stick' }, 'iron_knife', 1, 'combat');
+shaped(['D', 'S'], { D: 'diamond', S: 'stick' }, 'diamond_knife', 1, 'combat');
+shaped(['III', 'IFP', 'W..'], { I: 'iron_ingot', F: 'flint', P: 'gunpowder', W: '#planks' }, 'double_shotgun', 1, 'combat');
+shaped(['P', 'G', 'N'], { P: 'paper', G: 'gunpowder', N: 'iron_nugget' }, 'shotgun_shell', 4, 'combat');
+shaped(['GGG', 'GGG'], { G: 'glass' }, 'glass_pane', 16, 'building');
+shaped(['I.I', 'ISI', 'I.I'], { I: 'iron_ingot', S: 'stick' }, 'rail', 16, 'building');
+shaped(['DD', 'DD'], { D: 'cave_spike' }, 'dripstone', 1, 'building');
+shaped(['ICI', '.I.', '.I.'], { I: 'iron_ingot', C: '#coal' }, 'brazier', 1, 'basic');
+shaped(['I', 'T', 'I'], { I: 'iron_nugget', T: 'torch' }, 'wall_sconce', 2, 'basic');
+shaped(['.S.', 'PTP', 'PPP'], { S: 'string', P: 'paper', T: 'torch' }, 'paper_lantern', 2, 'basic');
+shaped(['.I.', 'GWG', '.I.'], { I: 'iron_nugget', G: 'glass', W: 'pale_wick' }, 'moth_lantern', 2, 'basic');
+shaped(['G', 'T', 'N'], { G: 'glass', T: 'torch', N: 'gold_ingot' }, 'oil_lamp', 2, 'basic');
+shaped(['PPP', 'B.B'], { P: '#planks', B: 'book' }, 'wall_shelf', 2, 'building');
+shaped(['PPP', 'PPP', '.S.'], { P: '#planks', S: 'stick' }, 'wooden_sign', 3, 'building');
+shaped(['BBB', 'B.B', 'BCB'], { B: 'stone_bricks', C: 'campfire' }, 'hearth', 1, 'building');
+shaped(['B.B', 'B.B', 'BBB'], { B: 'bricks' }, 'chimney', 2, 'building');
+shaped(['C.C', 'C.C', '.C.'], { C: 'clay_ball' }, 'clay_urn', 1, 'building');
+shaped(['SS'], { S: 'sandstone' }, 'sandstone_plate', 1, 'building');
+shapeless(['compass', 'wayfinder_shard', 'wayfinder_shard'], 'lair_compass', 1, 'magic');
+shaped(['N', 'P'], { N: 'snow_block', P: 'pine_stairs' }, 'snowy_pine_stairs', 1, 'building');
+shaped(['N', 'P'], { N: 'snow_block', P: 'pine_slab' }, 'snowy_pine_slab', 1, 'building');
+
 const SMELT = {
   raw_copper: 'copper_ingot', raw_iron: 'iron_ingot', raw_gold: 'gold_ingot', raw_emberite: 'emberite_ingot',
   copper_ore: 'copper_ingot', iron_ore: 'iron_ingot', gold_ore: 'gold_ingot', emberite_ore: 'emberite_ingot',

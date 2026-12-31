@@ -1,9 +1,12 @@
 // Block registry. IDs are assigned by order — only ever APPEND new blocks to keep saves compatible.
+// The first blocks have the ids 0..250. Items follow from 256, so later blocks start at FAR_BLOCKS: a block and its item always
+// share one id. BLOCKS is looked up by id (ids in between read as air); walk over BLOCK_LIST to see every block once.
+export const FAR_BLOCKS = 2048;
 
 export const SHAPE = {
   NONE: 0, CUBE: 1, CROSS: 2, SLAB: 3, STAIRS: 4, FENCE: 5, DOOR: 6, TORCH: 7,
   LIQUID: 8, BED: 9, LADDER: 10, SNOW_LAYER: 11, FARMLAND: 12, CACTUS: 13,
-  CROP: 14, FLAT: 15, LANTERN: 16, WATER_PLANT: 17, PATH: 18, MODEL: 19,
+  CROP: 14, FLAT: 15, LANTERN: 16, WATER_PLANT: 17, PATH: 18, MODEL: 19, PANE: 20,
 };
 
 export const LAYER = { OPAQUE: 0, CUTOUT: 1, TRANSLUCENT: 2 };
@@ -38,7 +41,7 @@ const list = [];
 const byName = Object.create(null);
 
 function def(name, label, props) {
-  const b = Object.assign({}, DEFAULTS, props, { id: list.length, name, label });
+  const n = list.length, b = Object.assign({}, DEFAULTS, props, { id: n < 251 ? n : FAR_BLOCKS + n - 251, name, label });
   if (typeof b.tex === 'string') b.tex = { all: b.tex };
   list.push(b);
   byName[name] = b;
@@ -158,7 +161,7 @@ def('torch', 'Torch', { tex: 'torch', shape: SHAPE.TORCH, layer: LAYER.CUTOUT, s
 def('ladder', 'Ladder', { tex: 'ladder', shape: SHAPE.LADDER, layer: LAYER.CUTOUT, solid: false, opaque: false, lightFilter: 0, hardness: 0.4, tool: 'axe', sound: 'wood', climbable: true });
 def('oak_door', 'Oak Door', { tex: { top: 'door_top', bottom: 'door_bottom' }, shape: SHAPE.DOOR, layer: LAYER.CUTOUT, opaque: false, lightFilter: 0, hardness: 3, tool: 'axe', sound: 'wood', interact: 'door', drop: 'oak_door' });
 def('oak_fence', 'Oak Fence', { tex: 'oak_planks', shape: SHAPE.FENCE, opaque: false, lightFilter: 0, hardness: 2, tool: 'axe', sound: 'wood', fence: true });
-def('bed', 'Bed', { tex: { top: 'bed_head_top', side: 'bed_side', bottom: 'oak_planks', foot: 'bed_foot_top', end: 'bed_end' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed' });
+def('bed', 'Red Bed', { tex: { top: 'bed_head_top', side: 'bed_side', bottom: 'oak_planks', foot: 'bed_foot_top', end: 'bed_end', blanket: 'blanket_red', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed' });
 def('bookshelf', 'Bookshelf', { tex: { side: 'bookshelf', top: 'oak_planks', bottom: 'oak_planks' }, hardness: 1.5, tool: 'axe', sound: 'wood', flammable: true });
 def('hay_bale', 'Hay Bale', { tex: { side: 'hay_side', top: 'hay_top', bottom: 'hay_top' }, hardness: 0.5, tool: 'hoe', sound: 'grass' });
 for (const c of ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black', 'brown', 'gray']) {
@@ -311,10 +314,49 @@ def('tomatoes', 'Tomato Crop', crop('tomatoes_0', 'crop_tomato'));
 def('corn_crop', 'Corn Crop', crop('corn_crop_0', 'crop_corn'));
 def('cake', 'Cake', { tex: { top: 'cake_top', side: 'cake_side', bottom: 'cake_bottom', inner: 'cake_inner' }, shape: SHAPE.MODEL, model: [[1, 0, 1, 15, 8, 15]], opaque: false, lightFilter: 0, hardness: 0.5, sound: 'cloth', drop: 'cake', slices: 7 });
 
-export const BLOCKS = list;
+// --- from the older version: lights, furnishings, colored beds and cave blocks (keep order!) ---
+Object.assign(MODELS, {
+  plate: [[1, 0, 1, 15, 1, 15]],
+  brazier: [[6, 0, 6, 10, 2, 10], [7, 2, 7, 9, 8, 9], [3, 8, 3, 13, 9, 13], [3, 9, 3, 4, 12, 13], [12, 9, 3, 13, 12, 13], [4, 9, 3, 12, 12, 4], [4, 9, 12, 12, 12, 13], [4, 9, 4, 12, 11, 12]],
+  urn: [[5, 0, 5, 11, 2, 11], [4, 2, 4, 12, 9, 12], [5, 9, 5, 11, 11, 11], [6, 11, 6, 10, 13, 10], [5, 13, 5, 11, 14, 11]],
+  sconce: [[6, 3, 14, 10, 9, 16], [7, 5, 10, 9, 6, 14], [6, 6, 8, 10, 7, 12], [6.5, 7, 8.5, 9.5, 11, 11.5], [6, 11, 8, 10, 12, 12], [7.5, 12, 9.5, 8.5, 13, 10.5]],
+  hanging_lamp: [[7.5, 13, 7.5, 8.5, 16, 8.5], [5, 12, 5, 11, 13, 11], [4, 4, 4, 12, 12, 12], [5, 3, 5, 11, 4, 11]],
+  oil_lamp: [[5, 0, 5, 11, 1, 11], [7, 1, 7, 9, 3, 9], [5, 3, 5, 11, 5, 11], [6, 5, 6, 10, 9, 10], [6.5, 9, 6.5, 9.5, 10, 9.5]],
+  shelf: [[0, 6, 10, 16, 7, 16], [0, 12, 10, 16, 13, 16], [1, 0, 15, 2, 13, 16], [14, 0, 15, 15, 13, 16], [2, 7, 12, 4, 11, 15], [4.5, 7, 13, 6.5, 10, 15], [9, 7, 12, 10.5, 11.5, 15], [11, 13, 12, 14, 15, 15]],
+  sign: [[1, 6, 7, 15, 14, 9], [7, 0, 7.5, 9, 6, 8.5]],
+  hearth: [[0, 0, 12, 16, 16, 16], [0, 0, 0, 3, 13, 12], [13, 0, 0, 16, 13, 12], [0, 13, 0, 16, 16, 12], [3, 0, 0, 13, 1, 12], [4, 1, 3, 12, 3, 10]],
+  chimney: [[2, 0, 2, 14, 15, 14], [1, 13, 1, 15, 16, 15]],
+});
+def('sandstone_plate', 'Sandstone Pressure Plate', furn('sandstone_top', 'plate', { hardness: 0.6, tool: 'pickaxe', sound: 'stone', oriented: false, solid: false, flammable: false }));
+def('brazier', 'Brazier', furn({ all: 'dark_iron', coals: 'campfire_coals' }, 'brazier', { light: 15, emissive: 1.0, emissiveMode: 1, hardness: 2, tool: 'pickaxe', sound: 'metal', oriented: false, flammable: false, boxTex: [null, null, null, null, null, null, null, 'coals'], cross: 'fire', crossY: 0.69, crossH: 0.62, crossS: 0.5, fx: 'brazier', solid: true }));
+def('clay_urn', 'Clay Urn', furn('urn', 'urn', { hardness: 0.4, tool: null, sound: 'stone', oriented: false, flammable: false }));
+def('wall_sconce', 'Wall Sconce', furn({ all: 'dark_iron', glass: 'lantern_glass' }, 'sconce', { light: 14, emissive: 1.0, emissiveMode: 1, hardness: 1.5, tool: 'pickaxe', sound: 'metal', flammable: false, solid: false, boxTex: [null, null, null, 'glass', null, null] }));
+def('paper_lantern', 'Paper Lantern', furn({ all: 'dark_iron', paper: 'paper_lantern' }, 'hanging_lamp', { light: 13, emissive: 1.0, emissiveMode: 1, hardness: 0.3, tool: null, sound: 'cloth', oriented: false, solid: false, boxTex: [null, null, 'paper', null] }));
+def('moth_lantern', 'Moth Lantern', furn({ all: 'dark_iron', glass: 'moth_glass' }, 'hanging_lamp', { light: 12, emissive: 1.0, emissiveMode: 1, hardness: 0.5, tool: null, sound: 'metal', oriented: false, solid: false, boxTex: [null, null, 'glass', null], fx: 'moths' }));
+def('oil_lamp', 'Oil Lamp', furn({ all: 'brass', glass: 'lantern_glass' }, 'oil_lamp', { light: 13, emissive: 1.0, emissiveMode: 1, hardness: 0.5, tool: null, sound: 'metal', oriented: false, solid: false, flammable: false, boxTex: [null, null, null, 'glass', null] }));
+def('wall_shelf', 'Wall Shelf', furn({ all: 'oak_planks', goods: 'shelf_goods' }, 'shelf', { hardness: 1.5, solid: false, boxTex: [null, null, null, null, 'goods', 'goods', 'goods', 'goods'] }));
+def('wooden_sign', 'Wooden Sign', furn('oak_planks', 'sign', { hardness: 1, solid: false, interact: 'sign' }));
+def('hearth', 'Stone Hearth', furn({ all: 'stone_bricks', coals: 'campfire_coals', mantel: 'oak_planks' }, 'hearth', { light: 15, emissive: 1.0, emissiveMode: 1, hardness: 2.5, tool: 'pickaxe', sound: 'stone', flammable: false, boxTex: [null, null, null, 'mantel', null, 'coals'], cross: 'fire', crossY: 0.1, crossH: 0.7, crossS: 0.6, fx: 'hearth', solid: true }));
+def('chimney', 'Brick Chimney', furn({ all: 'bricks' }, 'chimney', { hardness: 2, tool: 'pickaxe', sound: 'stone', oriented: false, flammable: false, fx: 'chimney', solid: true }));
+def('bed_blue', 'Blue Bed', { tex: { top: 'blanket_blue', side: 'blanket_blue', bottom: 'oak_planks', blanket: 'blanket_blue', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed_blue' });
+def('bed_green', 'Green Bed', { tex: { top: 'blanket_green', side: 'blanket_green', bottom: 'oak_planks', blanket: 'blanket_green', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed_green' });
+def('bed_yellow', 'Yellow Bed', { tex: { top: 'blanket_yellow', side: 'blanket_yellow', bottom: 'oak_planks', blanket: 'blanket_yellow', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed_yellow' });
+def('bed_purple', 'Violet Bed', { tex: { top: 'blanket_purple', side: 'blanket_purple', bottom: 'oak_planks', blanket: 'blanket_purple', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed_purple' });
+def('bed_white', 'White Bed', { tex: { top: 'blanket_white', side: 'blanket_white', bottom: 'oak_planks', blanket: 'blanket_white', pillow: 'bed_pillow', mattress: 'bed_mattress' }, shape: SHAPE.BED, opaque: false, lightFilter: 0, hardness: 0.2, sound: 'cloth', interact: 'bed', drop: 'bed_white' });
+def('glass_pane', 'Glass Pane', { tex: 'glass', layer: LAYER.CUTOUT, shape: SHAPE.PANE, opaque: false, lightFilter: 0, hardness: 0.3, sound: 'glass', drop: null, material: 4, reflect: 0.3, pane: true });
+def('monster_spawner', 'Monster Spawner', { tex: 'spawner', layer: LAYER.CUTOUT, opaque: false, lightFilter: 1, hardness: 5, tool: 'pickaxe', tier: 0, sound: 'metal', drop: null, light: 3 });
+def('rail', 'Rail', { tex: 'rail', layer: LAYER.CUTOUT, shape: SHAPE.FLAT, solid: false, opaque: false, lightFilter: 0, hardness: 0.7, tool: 'pickaxe', sound: 'metal', oriented: true });
+def('dripstone', 'Dripstone', { tex: 'dripstone', hardness: 1.5, tool: 'pickaxe', tier: 0, sound: 'stone' });
+def('cave_spike', 'Pointed Dripstone', plant('cave_spike', { wave: 0, flammable: false, hardness: 0.6, tool: 'pickaxe', sound: 'stone', replaceable: false, drop: undefined }));
+def('snowy_pine_stairs', 'Snowy Pine Roof Stairs', { tex: { side: 'pine_planks', top: 'snow', bottom: 'pine_planks' }, shape: SHAPE.STAIRS, opaque: false, lightFilter: 0, hardness: 2, tool: 'axe', sound: 'wood', flammable: true });
+def('snowy_pine_slab', 'Snowy Pine Roof Slab', { tex: { side: 'pine_planks', top: 'snow', bottom: 'pine_planks' }, shape: SHAPE.SLAB, opaque: false, lightFilter: 0, hardness: 2, tool: 'axe', sound: 'wood', flammable: true });
+
 export const B = {};
 for (const b of list) B[b.name] = b.id;
-export const NUM_BLOCKS = list.length;
+export const NUM_BLOCKS = list[list.length - 1].id + 1;
+export const BLOCK_LIST = list;
+export const BLOCKS = Array(NUM_BLOCKS).fill(list[0]);
+for (const b of list) BLOCKS[b.id] = b;
 export function blockByName(n) { return byName[n]; }
 
 // ---------- texture name registry (deterministic, shared with workers) ----------

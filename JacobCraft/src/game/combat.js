@@ -6,7 +6,7 @@ import { cloneStack, stackExtra } from './inventory.js';
 import { Projectile } from '../mobs/mobs.js';
 import { mat4 } from '../core/math.js';
 
-const LOAD_TIME = { crossbow: 1.1, pistol: 1.5, blunderbuss: 2.1 };
+const LOAD_TIME = { crossbow: 1.1, pistol: 1.5, blunderbuss: 2.1, lobber: 1.3, shotgun: 1.4 };
 
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
@@ -135,6 +135,46 @@ export class PrimedTNT extends Entity {
   serialize() { return { t: 'tnt', x: this.x, y: this.y, z: this.z, fuse: this.fuse }; }
 }
 
+export class LaunchedTNT extends PrimedTNT {
+  constructor(game, owner, x, y, z) {
+    super(game, x, y, z, 3.2);
+    this.owner = owner; this.hw = 0.3; this.h = 0.6; this.spin = 0; this.landed = false;
+  }
+  update(dt) {
+    const g = this.game;
+    this.age += dt;
+    const wasGround = this.onGround;
+    this.spin += dt * (this.onGround ? 2 : 9);
+    const hit = this.physics(dt, 22, 0.995, 0.5);
+    if ((hit.hitX || hit.hitZ) && !this.landed) { this.landed = true; this.fuse = Math.min(this.fuse, 0.15); g.audio.play('thud', this); }
+    // smoke trail and fuse sparks
+    if (Math.random() < dt * 30) g.particles.add({ x: this.x + rnd(-0.1, 0.1), y: this.y + 0.3, z: this.z + rnd(-0.1, 0.1), vx: rnd(-0.2, 0.2), vy: 0.5, vz: rnd(-0.2, 0.2), size: 0.1, size0: 0.1, grow: 2.4, r: 0.6, g: 0.58, b: 0.55, a: 0.45, a0: 0.45, fade: true, layer: -1, life: 0.8, drag: 1, light: 1 });
+    if (Math.random() < dt * 25) g.particles.add({ x: this.x, y: this.y + 0.5, z: this.z, vx: rnd(-1, 1), vy: rnd(1, 2.5), vz: rnd(-1, 1), size: 0.035, r: 1, g: 0.75, b: 0.3, a: 1, a0: 1, fade: true, layer: -2, life: 0.3, emis: 5, add: true, grav: 9 });
+    // a creature in the way sets it off at once
+    if (this.age > 0.08) {
+      for (const e of g.entities.list) {
+        if (e === this || e === this.owner || e.dead || e.type !== 'mob' || e.tamed || (e.deathT >= 0)) continue;
+        if (Math.abs(e.x - this.x) < (e.hw || 0.4) + 0.35 && Math.abs(e.z - this.z) < (e.hw || 0.4) + 0.35 && this.y + 0.5 > e.y && this.y < e.y + (e.h || 1)) { this.fuse = 0; break; }
+      }
+    }
+    if (this.onGround && !wasGround && !this.landed) { this.landed = true; this.fuse = Math.min(this.fuse, 0.45); g.audio.play('thud', this); }
+    if (this.inWater) this.fuse = Math.min(this.fuse, 0.6);
+    this.fuse -= dt;
+    if (this.fuse <= 0) { this.dead = true; g.explode(this.x, this.y + 0.3, this.z, 3.2, { source: this.owner || this }); }
+  }
+  render(er, F, list) {
+    const M = mat4.create();
+    mat4.translate(M, M, this.x - F.camPos[0], this.y + 0.3 - F.camPos[1], this.z - F.camPos[2]);
+    mat4.rotateY(M, M, this.spin * 0.7);
+    mat4.rotateX(M, M, this.spin);
+    mat4.scale(M, M, 0.6, 0.6, 0.6);
+    const [sky, blk] = this.lightAt();
+    const flash = Math.floor(this.age * 10) % 2 ? 0.75 : 0;
+    list.push([B.tnt, M, [sky, blk, flash, 0]]);
+  }
+  serialize() { return { t: 'tnt', x: this.x, y: this.y, z: this.z, fuse: Math.max(0.5, this.fuse) }; }
+}
+
 export function installCombat(game) {
   const C = game.combat = { loadT: 0, needRelease: false };
 
@@ -142,11 +182,15 @@ export function installCombat(game) {
   function hasAmmo(kind, p) {
     if (p.creative) return true;
     if (kind === 'crossbow') return p.inventory.count(I.arrow) > 0;
+    if (kind === 'lobber') return p.inventory.count(B.tnt) > 0;
+    if (kind === 'shotgun') return p.inventory.count(I.shotgun_shell) > 0;
     return p.inventory.count(I.iron_shot) > 0 && p.inventory.count(I.gunpowder) > 0;
   }
   function useAmmo(kind, p) {
     if (p.creative) return;
     if (kind === 'crossbow') p.inventory.remove(I.arrow, 1);
+    else if (kind === 'lobber') p.inventory.remove(B.tnt, 1);
+    else if (kind === 'shotgun') p.inventory.remove(I.shotgun_shell, Math.min(2, p.inventory.count(I.shotgun_shell)));
     else { p.inventory.remove(I.iron_shot, 1); p.inventory.remove(I.gunpowder, 1); }
   }
 
@@ -155,13 +199,13 @@ export function installCombat(game) {
     const p = game.player, tool = it.tool;
     const kind = tool.type === 'gun' ? tool.gun : 'crossbow';
     if (held.loaded) {
-      if (pressed && !C.needRelease) { if (kind === 'crossbow') fireCrossbow(held); else fireGun(held, it, kind); C.needRelease = true; }
+      if (pressed && !C.needRelease) { if (kind === 'crossbow') fireCrossbow(held); else if (kind === 'lobber') fireLobber(held); else fireGun(held, it, kind); C.needRelease = true; }
       game.interaction.loadT = 0;
       return;
     }
     if (C.needRelease) return;
     if (!hasAmmo(kind, p)) {
-      if (pressed) { game.ui.actionText(kind === 'crossbow' ? 'Needs arrows to load' : 'Needs Iron Shot and Gunpowder to load'); game.audio.play('click'); }
+      if (pressed) { game.ui.actionText(kind === 'crossbow' ? 'Needs arrows to load' : kind === 'lobber' ? 'Needs TNT to load' : kind === 'shotgun' ? 'Needs Shotgun Shells to load' : 'Needs Iron Shot and Gunpowder to load'); game.audio.play('click'); }
       return;
     }
     const time = LOAD_TIME[kind] / (1 + 0.3 * enchLevel(held, 'quickload'));
@@ -169,11 +213,12 @@ export function installCombat(game) {
     const before = C.loadT;
     C.loadT = Math.min(1, C.loadT + dt / time);
     if (kind === 'crossbow' && Math.floor(before * 4) !== Math.floor(C.loadT * 4) && C.loadT < 1) game.audio.play('crank');
-    if (kind !== 'crossbow' && before < 0.55 && C.loadT >= 0.55) game.audio.play('ramrod');
+    if (kind !== 'crossbow' && before < 0.55 && C.loadT >= 0.55) game.audio.play(kind === 'lobber' ? 'mag_in' : kind === 'shotgun' ? 'gun_bolt' : 'ramrod');
     if (C.loadT >= 1) {
       C.loadT = 0; C.needRelease = true;
+      if (kind === 'shotgun') held.shells = p.creative ? 2 : Math.min(2, p.inventory.count(I.shotgun_shell));
       useAmmo(kind, p);
-      held.loaded = kind === 'crossbow' ? 'bolt' : 'shot';
+      held.loaded = kind === 'crossbow' ? 'bolt' : kind === 'lobber' ? 'tnt' : 'shot';
       p.inventory.changed();
       game.audio.play(kind === 'crossbow' ? 'crossbow_loaded' : 'gun_cock');
     }
@@ -195,6 +240,26 @@ export function installCombat(game) {
     p.inventory.changed();
   }
 
+  // a lit charge lobbed in an arc: it bursts when it strikes a creature, or a moment after it lands
+  function fireLobber(held) {
+    const p = game.player, d = p.lookDir(), g = game;
+    const sp = 21 + 3 * enchLevel(held, 'power');
+    const right = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
+    const t = new LaunchedTNT(g, p, p.x + d[0] * 0.9 + right[0] * 0.15, p.eyeY - 0.55 + d[1] * 0.9, p.z + d[2] * 0.9 + right[2] * 0.15);
+    t.vx = d[0] * sp + (p.vx || 0); t.vy = d[1] * sp + 2.5; t.vz = d[2] * sp + (p.vz || 0);
+    g.entities.add(t);
+    const mx = p.x + d[0] * 1.1, my = p.eyeY - 0.2 + d[1] * 1.1, mz = p.z + d[2] * 1.1;
+    for (let k = 0; k < 12; k++) g.particles.add({ x: mx, y: my, z: mz, vx: d[0] * rnd(1, 4) + rnd(-0.6, 0.6), vy: d[1] * rnd(1, 4) + rnd(0, 0.8), vz: d[2] * rnd(1, 4) + rnd(-0.6, 0.6), size: 0.2, size0: 0.2, grow: 3, r: 0.72, g: 0.7, b: 0.66, a: 0.5, a0: 0.5, fade: true, layer: -1, life: rnd(0.8, 1.6), drag: 2, grav: -0.3, light: g.particles.lightAt(mx, my, mz) });
+    for (let k = 0; k < 5; k++) g.particles.add({ x: mx, y: my, z: mz, vx: d[0] * 5 + rnd(-1.5, 1.5), vy: d[1] * 5 + rnd(-1, 1.5), vz: d[2] * 5 + rnd(-1.5, 1.5), size: 0.04, r: 1, g: 0.7, b: 0.25, a: 1, a0: 1, fade: true, layer: -2, life: 0.3, emis: 6, add: true, grav: 10 });
+    g.audio.play('lobber_fire');
+    g.camShake = Math.max(g.camShake || 0, 0.16);
+    if (g.hands) g.hands.kick = 1;
+    p.pitch = Math.min(1.5, p.pitch + 0.07);
+    delete held.loaded;
+    g.interaction.damageHeld(1);
+    p.inventory.changed();
+  }
+
   function traceShot(ox, oy, oz, dir, range) {
     const p = game.player;
     const eh = game.entities.raycast(ox, oy, oz, dir[0], dir[1], dir[2], range, (e) => e !== p && e !== p.riding && (e.type === 'mob' || e.isPlayer) && !(e.deathT >= 0));
@@ -209,10 +274,10 @@ export function installCombat(game) {
     const ox = p.x, oy = p.eyeY, oz = p.z;
     const right = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
     const mx = ox + d[0] * 0.75 + right[0] * 0.2, my = oy + d[1] * 0.75 - 0.1, mz = oz + d[2] * 0.75 + right[2] * 0.2;
-    const blunder = kind === 'blunderbuss';
-    const pellets = blunder ? 9 : 1;
-    const spread = blunder ? 0.09 : 0.004;
-    const range = blunder ? 26 : 70;
+    const shotgun = kind === 'shotgun', blunder = kind === 'blunderbuss' || shotgun;
+    const pellets = shotgun ? 8 : blunder ? 9 : 1;
+    const spread = shotgun ? 0.065 : blunder ? 0.09 : 0.004;
+    const range = shotgun ? 32 : blunder ? 26 : 70;
     const base = it.tool.dmg * (1 + 0.2 * enchLevel(held, 'power'));
     const hits = new Map();
     for (let i = 0; i < pellets; i++) {
@@ -247,14 +312,16 @@ export function installCombat(game) {
     for (let k = 0; k < 6; k++) g.particles.add({ x: mx + d[0] * k * 0.08, y: my + d[1] * k * 0.08, z: mz + d[2] * k * 0.08, vx: d[0] * rnd(2, 6), vy: d[1] * rnd(2, 6), vz: d[2] * rnd(2, 6), size: 0.22 - k * 0.025, size0: 0.22 - k * 0.025, grow: -0.6, r: 1, g: 0.75, b: 0.35, a: 1, a0: 1, fade: true, layer: -1, life: 0.07, emis: 8, add: true });
     for (let k = 0; k < (blunder ? 16 : 9); k++) g.particles.add({ x: mx + d[0] * rnd(0, 0.6), y: my + d[1] * rnd(0, 0.6), z: mz + d[2] * rnd(0, 0.6), vx: d[0] * rnd(0.5, 3) + rnd(-0.4, 0.4), vy: d[1] * rnd(0.5, 3) + rnd(0.1, 0.6), vz: d[2] * rnd(0.5, 3) + rnd(-0.4, 0.4), size: 0.18, size0: 0.18, grow: 3.5, r: 0.78, g: 0.76, b: 0.72, a: 0.55, a0: 0.55, fade: true, layer: -1, life: rnd(1.4, 2.6), drag: 1.8, grav: -0.25, light: g.particles.lightAt(mx, my, mz) });
     for (let k = 0; k < 8; k++) g.particles.add({ x: mx, y: my, z: mz, vx: d[0] * 6 + rnd(-2, 2), vy: d[1] * 6 + rnd(-1, 2), vz: d[2] * 6 + rnd(-2, 2), size: 0.035, r: 1, g: 0.7, b: 0.25, a: 1, a0: 1, fade: true, layer: -2, life: 0.4, emis: 6, add: true, grav: 10 });
-    g.audio.play(blunder ? 'blunderbuss' : 'gunshot');
+    g.audio.play(blunder ? 'blunderbuss' : 'gunshot', null, shotgun ? 1.15 : 1);
     g.camShake = Math.max(g.camShake || 0, blunder ? 0.22 : 0.12);
     if (g.hands) g.hands.kick = 1;
     p.pitch = Math.min(1.5, p.pitch + (blunder ? 0.09 : 0.05));
     p.yaw += rnd(-0.015, 0.015);
     if (blunder) { p.knockX = -d[0] * 4; p.knockZ = -d[2] * 4; }
     g.flashT = 0.06;
-    delete held.loaded;
+    // the second barrel: fire again before it needs loading
+    if (shotgun && (held.shells || 1) > 1) { held.shells--; setTimeout(() => g.audio.play('gun_cock'), 260); }
+    else { delete held.loaded; delete held.shells; }
     g.interaction.damageHeld(1);
     p.inventory.changed();
   }
@@ -325,6 +392,10 @@ export function installCombat(game) {
     const tl = stack ? ITEMS[stack.id].tool : null;
     if (tl && tl.frost && !e.isBoss) { e.staggerT = Math.max(e.staggerT || 0, 1.1); e.vx *= 0.2; e.vz *= 0.2; g.particles.sparkle(e.x, e.y + e.h * 0.5, e.z, [0.7, 0.9, 1], 10); }
     if (tl && tl.ignite && e.def && !e.def.fireImmune) e.fireT = Math.max(e.fireT || 0, 5);
+    if (tl && tl.sand && !e.isBoss) { // the khopesh clogs its target with sand
+      e.staggerT = Math.max(e.staggerT || 0, 0.5); e.vx *= 0.3; e.vz *= 0.3;
+      for (let k = 0; k < 12; k++) g.particles.add({ x: e.x + rnd(-0.3, 0.3), y: e.y + e.h * Math.random(), z: e.z + rnd(-0.3, 0.3), vx: rnd(-2, 2), vy: rnd(0, 2), vz: rnd(-2, 2), size: 0.1, size0: 0.1, grow: 1.6, r: 0.85, g: 0.72, b: 0.45, a: 0.8, a0: 0.8, fade: true, layer: -1, life: 0.6, grav: 4 });
+    }
     if (tl && tl.storm) { // lightning jumps from foe to foe
       const hit = new Set([e]); let from = e, n = 0;
       for (; n < 4; n++) {
@@ -338,7 +409,7 @@ export function installCombat(game) {
     }
     const fire = enchLevel(stack, 'fire');
     if (fire && e.def && !e.def.fireImmune) e.fireT = Math.max(e.fireT || 0, 3 * fire);
-    if (type === 'sword' || type === 'dagger' || type === 'axe') g.audio.play('hit_blade', e);
+    if (type === 'sword' || type === 'dagger' || type === 'knife' || type === 'axe') g.audio.play('hit_blade', e);
     else if (type === 'spear') g.audio.play('hit_pierce', e);
   };
 

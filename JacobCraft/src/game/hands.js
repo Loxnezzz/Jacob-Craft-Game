@@ -16,7 +16,7 @@ export function holdKind(it) {
   if (!it) return 'empty';
   const tool = it.tool;
   if (tool) {
-    if (tool.type === 'sword' || tool.type === 'dagger') return 'sword';
+    if (tool.type === 'sword' || tool.type === 'dagger' || tool.type === 'knife') return 'sword';
     if (tool.type === 'mace') return 'mace';
     if (['pickaxe', 'axe', 'shovel', 'hoe', 'shears'].includes(tool.type)) return 'tool';
     if (tool.type === 'spear') return 'spear';
@@ -72,7 +72,7 @@ export class FirstPerson {
       // 3D held models: aim yaw, pitch, roll, offset x/y/z, scale
       // shield: x, y, z, turn y/x/z at rest and raised; size of a pixel
       shield: { rest: [-0.52, -0.42, -0.64, 0.95, 0.12, 0.14], up: [-0.2, -0.2, -0.52, 0.16, -0.04, 0.05], size: 0.027 },
-      model: { crossbow: [0.05, 0.03, 0, 0, 0, 0, 1], gun: [0.06, 0.03, 0, 0, 0.02, 0, 1.2], spear: [0.08, 0.06, 0, 0, 0, 0, 1] },
+      model: { crossbow: [0.05, 0.03, 0, 0, 0, 0, 1], gun: [0.06, 0.03, 0, 0, 0.02, 0, 1.2], lobber: [0.07, 0.03, 0, 0.035, -0.04, -0.04, 0.82], spear: [0.08, 0.06, 0, 0, 0, 0, 1] },
     };
   }
 
@@ -207,7 +207,7 @@ export class FirstPerson {
         drawArm(er, r.invView, LM, look, worn, light, C.armSize * 0.9, true, 1.9);
       }
       if (model) {
-        const Q0 = this.cfg.model[kind] || this.cfg.model.gun;
+        const Q0 = this.cfg.model[it.tool.gun === 'lobber' ? 'lobber' : kind] || this.cfg.model.gun;
         const Q = modern ? [Q0[0] * (1 - ads), Q0[1] * (1 - ads), 0, 0, Q0[4] * (1 - ads), 0, SIGHTS[it.tool.gun].scale] : Q0;
         const MM = mat4.create(); MM.set(H);
         mat4.translate(MM, MM, Q[3], Q[4], Q[5]);

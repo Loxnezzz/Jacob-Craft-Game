@@ -325,6 +325,21 @@ export class Audio {
     const r = () => (0.9 + Math.random() * 0.2) * pitch;
     switch (name) {
       case 'click': this.tone({ f: 1400, dur: 0.03, gain: 0.08, wave: 'square', lp: 3000 }); break;
+      case 'husk_rasp': this.noise({ f: 900 * r(), q: 1.4, dur: 0.6, gain: 0.25, attack: 0.08, buf: this.pink, verb: true }, pos); this.tone({ f: 70 * r(), fEnd: 52, dur: 0.6, gain: 0.18, wave: 'sawtooth', lp: 400 }, pos); break;
+      case 'husk_roar': for (const [f, d] of [[92, 0], [98, 0.03], [138, 0.06]]) this.tone({ f: f * r(), fEnd: f * 0.7, dur: 1.5, gain: 0.12, wave: 'sawtooth', lp: 900, attack: 0.1, delay: d, verb: true, range: 60 }, pos); this.noise({ f: 600, q: 0.8, dur: 1.4, gain: 0.25, attack: 0.1, buf: this.pink, verb: true, range: 60 }, pos); break;
+      case 'tomb_wind': this.noise({ f: 300 + Math.random() * 300, fEnd: 200, q: 3, dur: 3.5, gain: 0.06, attack: 1.2, verb: true, dest: this.amb }); break;
+      case 'tomb_hum': this.tone({ f: 55, dur: 4, gain: 0.05, wave: 'sine', attack: 1.5, verb: true, dest: this.amb }); this.tone({ f: 82.4, dur: 4, gain: 0.025, wave: 'sine', attack: 1.8, verb: true, dest: this.amb }); break;
+      case 'gloom_tp': this.noise({ f: 300, fEnd: 2400, q: 2, dur: 0.35, gain: 0.22, attack: 0.25, verb: true }, pos); this.tone({ f: 55 * r(), fEnd: 38, dur: 0.6, gain: 0.3, wave: 'sine', attack: 0.05, verb: true }, pos); this.tone({ f: 880 * r(), fEnd: 1760, dur: 0.12, gain: 0.03, wave: 'sine', delay: 0.28 }, pos); break;
+      case 'gloom_scream': {
+        // two voices a semitone apart sliding down, a breathy rasp and a low rumble under it
+        for (const [f, d] of [[410, 0], [434, 0.02], [612, 0.05]]) this.tone({ f: f * r(), fEnd: f * 0.55, dur: 1.1, gain: 0.07, wave: 'sawtooth', lp: 2600, attack: 0.04, delay: d, verb: true, range: 60 }, pos);
+        this.noise({ f: 1800, q: 1.2, dur: 1.0, gain: 0.18, attack: 0.05, verb: true, range: 60 }, pos);
+        this.tone({ f: 48, fEnd: 36, dur: 1.2, gain: 0.22, wave: 'sine', attack: 0.1, range: 60 }, pos);
+        break;
+      }
+      case 'moth_flutter': for (let i = 0; i < 7; i++) this.noise({ f: 900 + Math.random() * 900, q: 3, dur: 0.05 + Math.random() * 0.05, gain: 0.05, delay: i * 0.045 + Math.random() * 0.03, range: 40 }, pos); break;
+      case 'wick_chime': [1046, 1318, 1568, 1244].forEach((f, i) => this.tone({ f: f * (0.995 + Math.random() * 0.01), dur: 1.6, gain: 0.018, wave: 'sine', attack: 0.01, delay: i * 0.42, verb: true, range: 80 }, pos)); break;
+      case 'lobber_fire': this.noise({ f: 260 * r(), q: 1.2, type: 'lowpass', dur: 0.32, gain: 0.85, buf: this.brown }, pos); this.tone({ f: 120 * r(), fEnd: 55, dur: 0.22, gain: 0.5, wave: 'sine' }, pos); this.noise({ f: 3200 * r(), q: 2, dur: 0.18, gain: 0.12, delay: 0.05 }, pos); break;
       case 'pickup': this.tone({ f: 600 * r(), fEnd: 1300, dur: 0.09, gain: 0.12, wave: 'triangle' }, pos); break;
       case 'pop': this.tone({ f: 320 * r(), fEnd: 900, dur: 0.07, gain: 0.2 }, pos); this.noise({ f: 2600, q: 0.8, dur: 0.06, gain: 0.18, delay: 0.03 }, pos); break;
       case 'craft': this.noise({ f: 1800, q: 1, dur: 0.1, gain: 0.2 }); this.tone({ f: 500, dur: 0.06, gain: 0.08, delay: 0.05 }); break;
@@ -403,6 +418,11 @@ export class Audio {
     if (VOX[kind]) { this.sample('v:' + kind, pos, { v: 3, gain: VOX[kind], range: VOX_RANGE[kind] || 28, verb: kind === 'howl' || kind === 'trumpet' ? 0.6 : 0.12, wob: 0.08, pitch, dest: this.mobs }); return; }
     const D = this.mobs, r = (0.92 + Math.random() * 0.16) * pitch;
     switch (kind) {
+      case 'husk_rasp': this.play('husk_rasp', pos); break;
+      case 'purr': for (let i = 0; i < 6; i++) this.noise({ f: 140 * r, q: 2, dur: 0.16, gain: 0.07, dest: D, delay: i * 0.2, buf: this.brown }, pos); this.tone({ f: 26, dur: 1.2, gain: 0.08, dest: D, wave: 'sine', attack: 0.2 }, pos); break;
+      case 'yip': for (let i = 0; i < 2; i++) this.tone({ f: 1100 * r, fEnd: 700 * r, dur: 0.08, gain: 0.12, dest: D, wave: 'sawtooth', lp: 2600, delay: i * 0.13 }, pos); break;
+      case 'caw': for (let i = 0; i < 2; i++) this.tone({ f: 380 * r, fEnd: 300 * r, dur: 0.3, gain: 0.08, dest: D, wave: 'sawtooth', lp: 1300, delay: i * 0.45, verb: true, range: 70 }, pos); break;
+      case 'whistle': this.tone({ f: 1800 * r, fEnd: 2300 * r, dur: 0.35, gain: 0.06, dest: D, wave: 'sine' }, pos); break;
       case 'squeak': this.tone({ f: 1800 * r, fEnd: 2400 * r, dur: 0.08, gain: 0.1, wave: 'sine', dest: D }, pos); break;
       case 'hiss': this.noise({ f: 5000, q: 0.6, type: 'highpass', dur: 0.6, gain: 0.3, dest: D }, pos); break;
       case 'clatter': for (let i = 0; i < 4; i++) this.noise({ f: 2500, q: 4, dur: 0.04, gain: 0.25, delay: i * 0.05, dest: D }, pos); break;

@@ -10,7 +10,7 @@ import { beat, b64, unb64, rid } from './links.js';
 import { RemotePlayer, packPlayer, describe, describeShot, makeCopy, makeShot, readState, writeState, follow, glide, num, int, str, okPos, okStack, plain, r2 } from './remote.js';
 import { playerState, currentLook } from '../game/playerModel.js';
 import { cleanName } from '../ui/customize.js';
-import { rleEncode, rleDecode } from '../game/save.js';
+import { rleEncode, rleDecode, splitBlocks, joinBlocks } from '../game/save.js';
 import { cloneStack, stackExtra, Inventory } from '../game/inventory.js';
 import { ITEMS, maxStack } from '../game/items.js';
 import { smeltResult } from '../game/recipes.js';
@@ -18,11 +18,12 @@ import { MOBS } from '../mobs/defs.js';
 import { BLOCKS, IS_LIQUID, B } from '../world/blocks.js';
 import { CHUNK_VOL } from '../world/constants.js';
 import { CampfireFood, tileData, TILE_SIZE } from '../game/tiles.js';
+import { cleanSign } from '../game/decor.js';
 import { ItemEntity } from '../game/entities.js';
 import { XPOrb } from '../game/magic.js';
 import { PrimedTNT } from '../game/combat.js';
 
-export const PROTO = 2, MAX_PLAYERS = 8;
+export const PROTO = 3, MAX_PLAYERS = 8;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const keyOf = (x, z) => (x >> 4) + ',' + (z >> 4);
 // sounds a player makes themselves are played without a place; others hear them from where that player stands
@@ -33,15 +34,16 @@ const FX = ['blockBreak', 'poof', 'hearts', 'crit', 'sparkle'];
 // ---------------------------------------------------------------- squeezing world pieces for the trip
 const squeeze = async (u8, back) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw'))).arrayBuffer());
 async function packChunk(blocks, meta, v = 2) {
-  const a = rleEncode(blocks), b = rleEncode(meta), u = new Uint8Array(4 + a.length + b.length);
+  const s = splitBlocks(blocks), a = s.b, b = rleEncode(meta), h = s.h || [], u = new Uint8Array(7 + a.length + b.length + h.length);
   u[0] = a.length & 255; u[1] = (a.length >> 8) & 255; u[2] = (a.length >> 16) & 255; u[3] = v;
-  u.set(a, 4); u.set(b, 4 + a.length);
+  u[4] = b.length & 255; u[5] = (b.length >> 8) & 255; u[6] = (b.length >> 16) & 255;
+  u.set(a, 7); u.set(b, 7 + a.length); u.set(h, 7 + a.length + b.length);
   return typeof CompressionStream === 'function' ? 'z' + b64(await squeeze(u)) : 'r' + b64(u);
 }
 async function openChunk(s) {
   let u = unb64(s.slice(1)); if (s[0] === 'z') u = await squeeze(u, true);
-  const n = u[0] | u[1] << 8 | u[2] << 16;
-  return { blocks: rleDecode(u.subarray(4, 4 + n), CHUNK_VOL), meta: rleDecode(u.subarray(4 + n), CHUNK_VOL), v: u[3] };
+  const n = u[0] | u[1] << 8 | u[2] << 16, k = n + (u[4] | u[5] << 8 | u[6] << 16);
+  return { blocks: joinBlocks(u.subarray(7, 7 + n), u.subarray(7 + k)), meta: rleDecode(u.subarray(7 + n, 7 + k), CHUNK_VOL), v: u[3] };
 }
 
 // ================================================================ what host and client share
@@ -306,7 +308,7 @@ export class HostSession extends Session {
     switch (m[0]) {
       case 's': if (this.fresh('s', peer.pid, m[1])) { rp.setState(m[2]); rp.raw = m[2]; if (peer.ride && Array.isArray(m[3])) this.rideMoved(peer, m[3]); } break;
       case 'i': { const was = rp.name; rp.setInfo(m[1]); rp.name = was; const o = {}; for (const k of ['look', 'held', 'armor', 'hp']) if (m[1] && m[1][k] !== undefined) o[k] = this.infoOf(rp)[k]; if (Object.keys(o).length) this.cast(['I', peer.pid, o], peer); break; }
-      case 'ready': peer.ready = true; for (const t of g.tiles.values()) if (t.type === 'campfire') peer.send(['camp', this.campMsg(t)]); break;
+      case 'ready': peer.ready = true; for (const t of g.tiles.values()) if (t.type === 'campfire') peer.send(['camp', this.campMsg(t)]); else if (t.type === 'sign' && t.text) peer.send(['sign', t.x, t.y, t.z, t.text]); break;
       case 'chunk': this.sendChunk(peer, str(m[1], 24)); break;
       case 'o': if (Array.isArray(m[1])) for (const o of m[1].slice(0, 4000)) this.op(peer, o); break;
       case 'chat': { const t = str(m[1], 200).trim(); if (t) this.chatOut(rp.name, t); break; }
@@ -330,6 +332,7 @@ export class HostSession extends Session {
       case 'talk': { const e = this.byId.get(m[1]); if (!e || !e.data) break; e.talking = !!m[2]; if (m[2]) e.lookAt = rp; if (typeof m[3] === 'number') e.data.quest = int(m[3], 0, 0, 999); break; }
       case 'spawn': same(() => this.spawnFor(m[1], rp)); break;
       case 'boom': if (okPos(m.slice(1, 4))) act(() => g.explode(m[1], m[2], m[3], num(m[4], 4, 0.5, 8), { breakBlocks: !!(m[5] && m[5].b), fire: !!(m[5] && m[5].f), mobMul: num(m[5] && m[5].m, 1, 0, 4), owner: rp, source: m[5] && m[5].s ? rp : undefined })); break;
+      case 'sign': if (okPos(m.slice(1, 4)) && w.getBlock(m[1], m[2], m[3]) === B.wooden_sign && Math.hypot(m[1] - rp.x, m[2] - rp.y, m[3] - rp.z) < 12) { const t = cleanSign(m[4]); g.setSign(m[1], m[2], m[3], t); this.sign(m[1], m[2], m[3], t); } break;
       case 'spill': if (okPos(m.slice(1, 4))) g.dropTileContents(m[1], m[2], m[3]); break;
       case 'open': this.openTile(peer, str(m[1], 12), int(m[2]), int(m[3]), int(m[4])); break;
       case 'tile': case 'shut': { const k = str(m[1], 40); if (this.leases.get(k) !== peer) break; this.putTile(k, m[2]); if (m[0] === 'shut') this.unlock(k); break; }
@@ -402,6 +405,7 @@ export class HostSession extends Session {
     for (const f of ['burn', 'burnMax', 'cook', 'cookMax', 'xp', 'charges', 'brew', 'brewT']) if (d[f] !== undefined) t[f] = num(d[f], 0, 0, 1e6);
   }
   unlock(k) { this.leases.delete(k); const t = this.g.tiles.get(k); if (t) t.leased = false; }
+  sign(x, y, z, t) { this.cast(['sign', x, y, z, t]); }
   campMsg(t) { return [t.x, t.y, t.z, t.inv.slots.map(s => (s ? s.id : 0))]; }
 
   // ---- boats, planes, horses and dragons: the rider's own computer drives, so it feels the same as playing alone
@@ -708,6 +712,7 @@ const fire = e.fireT || 0, root = e.staggerT >= 1.6 ? 1 : 0, msg = { type: src.t
       case 'tile': this.gotTile(str(m[1], 40), m[2]); break;
       case 'shut': if (this.openKey === m[1]) { this.openKey = null; g.tiles.delete(m[1]); g.ui.closeScreen(); } break;
       case 'camp': this.camp(m[1]); break;
+      case 'sign': if (okPos(m.slice(1, 4))) g.setSign(m[1], m[2], m[3], m[4]); break;
       case 'ride': this.startRide(m[1], m[2]); break;
       default:
     }
@@ -726,6 +731,7 @@ const fire = e.fireT || 0, root = e.staggerT >= 1.6 ? 1 : 0, msg = { type: src.t
     if (w && /^[a-z]{2,12}$/.test(w.state)) { if (now) g.weather.load({ state: w.state, timer: 1e9, locked: true }); else if (g.weather.state !== w.state) g.weather.set(w.state, 1e9); g.weather.locked = true; g.weather.timer = 1e9; }
     if (t.sand && [...this.copies.values()].some(e => e.kind === 'desert_titan')) g.sandstorm = num(t.sand, 0, 0, 30);
   }
+  sign(x, y, z, t) { this.send(['sign', x, y, z, t]); }
   step(e, dt) { e.update(dt); }
   telegraph() {}
   bossFell() {}

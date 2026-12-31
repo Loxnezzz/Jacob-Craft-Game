@@ -64,7 +64,7 @@ export class Gear {
     if (it.armor || it.food || it.drink || it.block >= 0 || it.optic || it.throwable || it.egg || it.horn || it.plane || it.fill || it.potion || it.places || ['bucket', 'glass_bottle', 'oak_boat'].includes(it.name)) return false;
     if (!it.tool) return true;
     const k = it.tool.type;
-    if (['sword', 'dagger', 'mace', 'pickaxe', 'shears'].includes(k)) return true;
+    if (['sword', 'dagger', 'knife', 'mace', 'pickaxe', 'shears'].includes(k)) return true;
     return ['axe', 'hoe', 'shovel'].includes(k) && !(t && t.type === 'block' && (k !== 'axe' || t.id === B.oak_log));
   }
   // left click behind a raised shield: shove
@@ -117,6 +117,11 @@ export class Gear {
     if (power === 'mirror') dmg += amount * (near ? 0.5 : 1.5);
     if (power === 'frost') { dmg += 1; fx = 'frost'; g.particles.sparkle(...mid, [0.7, 0.9, 1], 18); }
     if (power === 'ember') { dmg += 2; fx = 'ember'; for (let k = 0; k < 10; k++) g.particles.flame(mid[0] + (Math.random() - 0.5) * 0.8, mid[1] + (Math.random() - 0.5), mid[2] + (Math.random() - 0.5) * 0.8); }
+    if (power === 'sand') { // a burst of sand: everyone in front staggers
+      dmg += 2; fx = 'stun'; const fx0 = -Math.sin(p.yaw), fz0 = -Math.cos(p.yaw);
+      for (let k = 0; k < 26; k++) { const a = (Math.random() - 0.5) * 1.6, c = Math.cos(a), s = Math.sin(a), v = 4 + Math.random() * 5; g.particles.add({ x: p.x + fx0, y: p.eyeY - 0.6, z: p.z + fz0, vx: (fx0 * c - fz0 * s) * v, vy: Math.random() * 2, vz: (fz0 * c + fx0 * s) * v, size: 0.16, size0: 0.16, grow: 2.2, r: 0.85, g: 0.72, b: 0.45, a: 0.7, a0: 0.7, fade: true, layer: -1, life: 0.6, drag: 2 }); }
+      for (const o of g.entities.list) if (o !== e && o.hurt && o.type === 'mob' && !o.tamed && !o.isVillager && o.def && o.def.type !== 'passive' && !o.isBoss && !(o.deathT >= 0) && Math.hypot(o.x - p.x, o.z - p.z) < 5 && this.facing(o)) o.staggerT = Math.max(o.staggerT || 0, 1.6);
+    }
     if (power === 'storm') {
       const from = [p.x, p.eyeY - 0.3, p.z]; dmg += 5; g.audio.play('storm_zap', e, 1.25); this.arc(from, mid);
       const more = g.entities.list.filter(o => o !== e && o.hurt && o.type === 'mob' && !o.tamed && !o.isVillager && o.def && o.def.type !== 'passive' && !(o.deathT >= 0) && Math.hypot(o.x - e.x, o.y - e.y, o.z - e.z) < 7).slice(0, 3);

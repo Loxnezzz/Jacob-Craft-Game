@@ -54,13 +54,13 @@ const isBrewFuel = (id) => id === I.sunstone_shard;
 
 // ================================================================ enchantments
 const T = (it) => it.tool ? it.tool.type : null;
-const MELEE = (it) => ['sword', 'axe', 'dagger', 'mace', 'spear'].includes(T(it));
+const MELEE = (it) => ['sword', 'axe', 'dagger', 'knife', 'mace', 'spear'].includes(T(it));
 const DIGGER = (it) => ['pickaxe', 'axe', 'shovel', 'hoe'].includes(T(it));
 const RANGED = (it) => ['bow', 'crossbow', 'gun'].includes(T(it));
 export const ENCHANTS = {
   sharpness: { name: 'Keen Edge', max: 4, applies: MELEE, w: 10 },
   knockback: { name: 'Gale Strike', max: 2, applies: (it) => ['sword', 'mace'].includes(T(it)), w: 5 },
-  fire: { name: 'Emberbrand', max: 2, applies: (it) => ['sword', 'axe', 'bow', 'dagger', 'spear'].includes(T(it)), w: 3 },
+  fire: { name: 'Emberbrand', max: 2, applies: (it) => ['sword', 'axe', 'bow', 'dagger', 'knife', 'spear'].includes(T(it)), w: 3 },
   efficiency: { name: 'Swift Mining', max: 4, applies: DIGGER, w: 10 },
   fortune: { name: 'Prospector', max: 3, applies: (it) => ['pickaxe', 'shovel', 'hoe'].includes(T(it)), w: 3 },
   unbreaking: { name: 'Enduring', max: 3, applies: (it) => !!((it.tool && it.tool.dur) || it.armor), w: 6 },

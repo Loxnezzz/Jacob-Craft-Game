@@ -38,5 +38,8 @@ export const GEAR_ART = {
     kite(s, '#171012', '#4a2c2a', (x, y) => { const a = Math.abs(x); if ((y === 5 && a >= 2 && a <= 4) || (y === 6 && a >= 2 && a <= 3)) return y === 5 ? '#ffe070' : '#ffb030'; if (y >= 9 && y <= 11 && a <= 3) return (y === 9 && (a === 1 || a === 3)) ? '#f0e6cc' : '#ff8a28'; if (x === 0 && y > 2 && y < 8) return '#ff7a20'; return (x + y) % 2 ? '#3a2426' : '#2a1c1e'; });
     for (const d of [-1, 1]) { s.set(8 + d * 6, 0, '#d8c4a0'); s.set(8 + d * 5, 0, '#d8c4a0'); s.set(8 + d * 6, 1, '#d8c4a0'); }
   },
+  scarab_shield(s) {
+    kite(s, '#a8781c', '#ffe070', (x, y) => { const a = Math.abs(x); if (y <= 3 && a <= 1) return '#40e8d0'; if (x === 0) return '#123f7c'; if (y === 4) return '#f0c838'; if (a >= 4 && (y === 6 || y === 9)) return '#f0c838'; return (x + y) % 4 === 0 ? '#4a8ae0' : x < 0 ? '#2f6fd0' : '#2258ae'; });
+  },
   storm_shield(s) { kite(s, '#b48a12', '#ffe070', (x, y) => { const B = { 2: [1, 3], 3: [0, 2], 4: [-1, 1], 5: [-2, 2], 6: [-1, 2], 7: [0, 1], 8: [-1, 0], 9: [-2, 0], 10: [-1, -1], 11: [-1, -1] }[y]; return B && x >= B[0] && x <= B[1] ? (y < 6 ? '#ffffff' : '#d8c0ff') : (x * x + y) % 3 === 0 ? '#46389a' : '#2c2458'; }); },
 };

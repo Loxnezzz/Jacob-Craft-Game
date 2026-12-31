@@ -1,6 +1,6 @@
 // Chunk generator: terrain, caves, ores, surface, trees, plants, structures, initial lighting.
 import { CHUNK, HEIGHT, SEA, CHUNK_VOL, idx } from './constants.js';
-import { B, BLOCKS, LIGHT_FILTER, LIGHT_EMIT, IS_OPAQUE, IS_LIQUID } from './blocks.js';
+import { B, BLOCKS, BLOCK_LIST, LIGHT_FILTER, LIGHT_EMIT, IS_OPAQUE, IS_LIQUID } from './blocks.js';
 import { BIOME, BIOMES, grassColor, foliageColor, SNOWY_BIOMES } from './biomes.js';
 import { Terrain } from './terrain.js';
 import { Simplex, RNG, hash2, hash3 } from '../core/noise.js';
@@ -92,8 +92,8 @@ const ORE_HOSTS = {
 };
 
 const NATURAL = new Set([B.stone, B.dirt, B.grass, B.sand, B.red_sand, B.gravel, B.clay, B.snowy_grass, B.forest_floor, B.moss_block, B.mud, B.granite, B.marble, B.sandstone, B.ash, B.basalt, B.scorched_stone, B.snow_block, B.darkstone, B.mammoth_trail].filter(v => v !== undefined));
-const LEAVES = new Set(BLOCKS.filter(b => b.name.endsWith('_leaves')).map(b => b.id));
-const ORE_IDS = new Set(BLOCKS.filter(b => b.name.endsWith('_ore') || b.name.startsWith('baked_clay') || ['magma', 'frost_ice', 'ice', 'packed_ice', 'obsidian', 'glacier_ice'].includes(b.name)).map(b => b.id));
+const LEAVES = new Set(BLOCK_LIST.filter(b => b.name.endsWith('_leaves')).map(b => b.id));
+const ORE_IDS = new Set(BLOCK_LIST.filter(b => b.name.endsWith('_ore') || b.name.startsWith('baked_clay') || ['magma', 'frost_ice', 'ice', 'packed_ice', 'obsidian', 'glacier_ice'].includes(b.name)).map(b => b.id));
 const CLAY_BANDS = [B.baked_clay_orange, B.baked_clay_red, B.baked_clay_yellow, B.baked_clay_orange, B.baked_clay_white, B.baked_clay_brown, B.baked_clay_orange, B.baked_clay_red, B.baked_clay_gray, B.baked_clay_yellow, B.baked_clay_orange, B.baked_clay_white];
 
 export class WorldGen {
@@ -195,7 +195,7 @@ export class WorldGen {
 
   generate(cx, cz) {
     const T = this.terrain;
-    const blocks = new Uint8Array(CHUNK_VOL);
+    const blocks = new Uint16Array(CHUNK_VOL);
     const meta = new Uint8Array(CHUNK_VOL);
     const biomes = new Uint8Array(256);
     const tints = new Uint8Array(256 * 9);

@@ -395,7 +395,7 @@ export class Game {
   respawn() {
     const p = this.player;
     let s = this.spawn || this.findSpawn();
-    if (this.world.getBlock(s[0], s[1] - 1, s[2]) !== B.bed && this.spawn && this.spawn.bed) s = this.findSpawn();
+    if (BLOCKS[this.world.getBlock(s[0], s[1] - 1, s[2])].interact !== 'bed' && this.spawn && this.spawn.bed) s = this.findSpawn();
     p.respawn([s[0] + 0.5, s[1], s[2] + 0.5]);
     this.spawn = s; this.landing = true; this.land();
     this.hurtFlash = 0;
@@ -593,6 +593,7 @@ export class Game {
         else if (id === B.glowcap && Math.random() < 0.5) this.particles.sparkle(x + 0.5, y + 0.3, z + 0.5, [0.3, 0.9, 1], 1);
         else if (id === B.campfire) { fire++; for (let s = 0; s < 3; s++) this.particles.smoke(x + 0.5, y + 0.6 + s * 0.3, z + 0.5, 1, 0.42); this.particles.ember(x + 0.5, y + 0.5, z + 0.5, 0.4); this.particles.flame(x + 0.5 + (Math.random() - 0.5) * 0.3, y + 0.4, z + 0.5 + (Math.random() - 0.5) * 0.3); }
         else if (id === B.candle && Math.random() < 0.5) this.particles.flame(x + 0.5, y + 0.52, z + 0.5);
+        else if (id && BLOCKS[id].fx && this.blockFx) { if (BLOCKS[id].fx !== 'moths') fire++; this.blockFx(BLOCKS[id].fx, x, y, z); }
       }
       this.nearWater = Math.min(1, water / 4); this.nearLava = Math.min(1, lava / 3); this.nearFire = Math.min(1, fire / 2);
       this.nearLeaves = Math.min(1, leaves / 12);
@@ -676,7 +677,7 @@ export class Game {
       camPos = [camPos[0] + d[0] * back * dist, camPos[1] + d[1] * back * dist, camPos[2] + d[2] * back * dist];
       if (this.thirdPerson === 2) { yaw += Math.PI; pitch = -pitch; }
     }
-    const nightVision = p.effects.nightvision ? 1 : 0;
+    const crown = p.armor.slots[0], nightVision = p.effects.nightvision || (crown && ITEMS[crown.id].armor && ITEMS[crown.id].armor.sight) ? 1 : 0;
     const biome = this.currentBiome || BIOMES[7];
     // atmosphere: biome fog tint (swamp green, desert warm haze, volcanic ash...), stormy grey, low valley mist at dawn
     {

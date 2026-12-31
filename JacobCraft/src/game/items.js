@@ -1,6 +1,6 @@
-// Item registry. Block items share ids with blocks (0..255); other items start at 256.
+// Item registry. Block items share ids with blocks (0..250, and from FAR_BLOCKS on); other items start at 256.
 // Only APPEND new items to keep save files valid.
-import { BLOCKS, B, SHAPE } from '../world/blocks.js';
+import { BLOCKS, BLOCK_LIST, B, SHAPE } from '../world/blocks.js';
 import { FOODS, LEAF_FRUIT } from './foods.js';
 import { GEAR } from './gearData.js';
 
@@ -37,10 +37,10 @@ function reg(id, name, label, props = {}) {
 
 // ---- block items ----
 const NOT_ITEMS = new Set(['air', 'water', 'lava', 'fire', 'wheat', 'carrots', 'potatoes', 'tomatoes', 'corn_crop', 'snowy_pine_leaves']);
-for (const b of BLOCKS) {
+for (const b of BLOCK_LIST) {
   if (NOT_ITEMS.has(b.name)) continue;
-  const flat = [SHAPE.CROSS, SHAPE.TORCH, SHAPE.LADDER, SHAPE.DOOR, SHAPE.FLAT, SHAPE.LANTERN, SHAPE.WATER_PLANT, SHAPE.CROP, SHAPE.BED].includes(b.shape);
-  reg(b.id, b.name, b.label, { block: b.id, flatIcon: flat, stack: b.name === 'bed' ? 1 : 64 });
+  const flat = [SHAPE.CROSS, SHAPE.TORCH, SHAPE.LADDER, SHAPE.DOOR, SHAPE.FLAT, SHAPE.LANTERN, SHAPE.WATER_PLANT, SHAPE.CROP, SHAPE.BED, SHAPE.PANE].includes(b.shape);
+  reg(b.id, b.name, b.label, { block: b.id, flatIcon: flat, stack: b.shape === SHAPE.BED ? 1 : 64 });
 }
 
 // ---- other items ----
@@ -119,7 +119,7 @@ item('healing_potion', 'Healing Draught', { art: 'potion', pal: 'heal', stack: 1
 item('swift_potion', 'Swiftness Draught', { art: 'potion', pal: 'swift', stack: 1, drink: true, potion: 'swift' });
 item('night_potion', 'Owl-Eye Draught', { art: 'potion', pal: 'night', stack: 1, drink: true, potion: 'night' });
 item('dragon_treat', 'Dragonfruit Treat', { art: 'treat', stack: 16 });
-item('compass', 'Compass', { art: 'compass', stack: 1 });
+item('compass', 'Compass', { art: 'compass', stack: 1, desc: 'Hold it: it points home, to your bed or to where you first woke up.' });
 item('spyglass', 'Spyglass', { art: 'spyglass', stack: 1, optic: { lenses: 1, min: 3, max: 8, start: 4 }, desc: 'Hold right click to look. Scroll to zoom in and out.' });
 
 // tools for each tier
@@ -242,11 +242,25 @@ for (const [name, label, food, extra] of FOODS) item(name, label, { art: name, .
 for (const [name, label, extra] of GEAR) item(name, label, { art: name, ...extra });
 item('worldheart_keystone', 'Worldheart Keystone', { art: 'keystone', rare: true, glow: true, stack: 1, special: true, desc: 'Five colours, one heartbeat. Free all five great beasts, then use it on a Runic Altar under open sky.' });
 
+// ---- appended when the older version was joined in (keep order!) ----
+item('wayfinder_shard', 'Wayfinder Shard', { art: 'shard', pal: 'wayfinder', glow: true, rare: true, desc: 'Dropped by champion monsters. It hums when turned toward something ancient.' });
+item('lair_compass', 'Lair Compass', { art: 'lair_compass', stack: 1, rare: true, glow: true, desc: 'Hold it: it points to the nearest great beast you have not freed yet.' });
+item('pale_wick', 'Pale Wick', { art: 'wick', stack: 16, rare: true, glow: true, desc: 'Left behind where the Wickwalker stood. Still warm, though nothing burns it.' });
+item('tnt_launcher', 'TNT Launcher', { art: 'tnt_launcher', stack: 1, tool: { type: 'gun', gun: 'lobber', dur: 90, dmg: 0 }, desc: 'Hold right click to load a TNT, then click to lob it.' });
+item('double_shotgun', 'Double-Barrel Shotgun', { art: 'shotgun', stack: 1, tool: { type: 'gun', gun: 'shotgun', dur: 260, dmg: 4.2 }, desc: 'Hold right click to load two shells. Deadly up close.' });
+item('shotgun_shell', 'Shotgun Shell', { art: 'shell', stack: 32, desc: 'For the double-barrel shotgun.' });
+item('flint_knife', 'Flint Knife', { art: 'knife', pal: 'stone', stack: 1, tool: { type: 'knife', dur: 90, dmg: 3, atkSpeed: 2.6 }, desc: 'Small, but quick.' });
+item('iron_knife', 'Iron Knife', { art: 'knife', pal: 'iron', stack: 1, tool: { type: 'knife', dur: 200, dmg: 4.5, atkSpeed: 2.6 }, desc: 'Small, but quick.' });
+item('diamond_knife', 'Diamond Knife', { art: 'knife', pal: 'diamond', stack: 1, tool: { type: 'knife', dur: 1000, dmg: 5.5, atkSpeed: 2.6 }, desc: 'Small, but quick.' });
+item('gilded_khopesh', 'Gilded Khopesh', { art: 'khopesh', pal: 'gold', stack: 1, rare: true, glow: true, tool: { type: 'sword', dur: 1100, dmg: 9, atkSpeed: 1.7, sand: true }, desc: "Ankhuret's curved blade. Its sand slows whatever it hits." });
+item('scarab_shield', 'Scarab Shield', { art: 'scarab_shield', stack: 1, rare: true, glow: true, shield: { dur: 1300, guard: 1, power: 'sand' }, desc: 'A block bursts into sand that staggers everyone in front of you.' });
+item('husk_crown', "Husk-King's Crown", { art: 'nemes', stack: 1, rare: true, armor: { slot: 0, pts: 3, dur: 600, tough: 1, sight: true }, desc: 'The striped headdress of a buried king. Its wearer sees in the dark.' });
+
 export const NUM_ITEMS = nid;
 export function itemByName(n) { return byName[n]; }
 export function enchLevel(s, key) { return s && s.ench ? (s.ench[key] || 0) : 0; }
 export function itemDef(id) { return ITEMS[id]; }
-export function isBlockItem(id) { return id < 256 && ITEMS[id] && ITEMS[id].block >= 0; }
+export function isBlockItem(id) { return !!ITEMS[id] && ITEMS[id].block >= 0; }
 export function maxStack(id) { const it = ITEMS[id]; return it ? it.stack : 64; }
 
 // Fuel values in "items smelted * 10" units (MC: coal = 8 items)
@@ -254,7 +268,7 @@ export function fuelValue(id) {
   const it = ITEMS[id];
   if (!it) return 0;
   if (it.fuel) return it.fuel;
-  if (id < 256) {
+  if (it.block >= 0) {
     const b = BLOCKS[id];
     if (b.name.endsWith('_planks') || b.name.endsWith('_slab') && b.sound === 'wood') return 15;
     if (b.name.endsWith('_log')) return 15;
@@ -280,7 +294,7 @@ export function blockDrops(id, meta, toolStack, rng = Math.random) {
   const d = b.drop;
   if (d === null) return [];
   if (d === undefined) {
-    if (id === B.bed) return [[I.bed, 1]];
+    if (b.shape === SHAPE.BED) return [[id, 1]];
     return [[id, 1]];
   }
   if (typeof d === 'string') {

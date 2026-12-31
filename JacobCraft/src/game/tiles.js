@@ -3,7 +3,7 @@
 import { Entity } from './entities.js';
 import { mat4 } from '../core/math.js';
 
-export const TILE_SIZE = { chest: 27, furnace: 3, brewing: 5, campfire: 4 };
+export const TILE_SIZE = { chest: 27, furnace: 3, brewing: 5, campfire: 4, sign: 1 };
 
 // Only plain values: the open screen hangs functions on a tile, and a campfire its picture, which can't be stored.
 export function tileData(t) {

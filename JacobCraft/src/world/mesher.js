@@ -6,7 +6,7 @@
 // 16: uint8 r,g,b tint, material (low 3 bits) | reflect<<3
 import { HEIGHT } from './constants.js';
 import {
-  BLOCKS, B, SHAPE, LAYER, TINT, IS_OPAQUE, BLOCK_SHAPE, BLOCK_LAYER, IS_LIQUID, IS_WATERLOGGED,
+  BLOCKS, BLOCK_LIST, B, SHAPE, LAYER, TINT, IS_OPAQUE, BLOCK_SHAPE, BLOCK_LAYER, IS_LIQUID, IS_WATERLOGGED,
   BLOCK_FACE_TEX, BLOCK_FRONT_TEX, BLOCK_LIT_TEX, texLayer, rotateBox, modelOf, CROP_TEX,
 } from './blocks.js';
 import { BIRCH_TINT, PINE_TINT } from './biomes.js';
@@ -75,7 +75,7 @@ const SUNK = { frontLight: true }; // paths and farmland: the top sits just insi
 // per-block precomputed render props
 const NB = BLOCKS.length;
 const B_EMIS = new Uint8Array(NB), B_MAT = new Uint8Array(NB), B_WAVE = new Uint8Array(NB), B_TINT = new Uint8Array(NB), B_LEAVES = new Uint8Array(NB);
-for (const b of BLOCKS) {
+for (const b of BLOCK_LIST) {
   B_EMIS[b.id] = Math.min(127, Math.round(b.emissive * 60)) | (b.emissiveMode ? 128 : 0);
   let mat = b.material || 0;
   if (b.name.endsWith('_leaves')) { mat = 5; B_LEAVES[b.id] = 1; }
@@ -222,7 +222,7 @@ export function meshChunk(pb, pm, pl, ptint, fast = false) {
     }
   }
   const UVQ = [[0, 1], [1, 1], [1, 0], [0, 0]];
-  function crossQuads(vb, layer, light, tint, wave, emis, mat, jitter, scale = 1, height = 1) {
+  function crossQuads(vb, layer, light, tint, wave, emis, mat, jitter, scale = 1, height = 1, yoff = 0) {
     let ox = 0, oz = 0;
     if (jitter) {
       let h = (cx * 3129871) ^ (cz * 116129781) ^ (cy * 4211);
@@ -231,8 +231,8 @@ export function meshChunk(pb, pm, pl, ptint, fast = false) {
       oz = (((h >> 20) & 15) / 15 - 0.5) * 0.35;
     }
     const a = 0.5 - 0.5 * scale * 0.98, b2 = 0.5 + 0.5 * scale * 0.98;
-    const P1 = [[a + ox, 0, a + oz], [b2 + ox, 0, b2 + oz], [b2 + ox, height, b2 + oz], [a + ox, height, a + oz]];
-    const P2 = [[b2 + ox, 0, a + oz], [a + ox, 0, b2 + oz], [a + ox, height, b2 + oz], [b2 + ox, height, a + oz]];
+    const P1 = [[a + ox, yoff, a + oz], [b2 + ox, yoff, b2 + oz], [b2 + ox, yoff + height, b2 + oz], [a + ox, yoff + height, a + oz]];
+    const P2 = [[b2 + ox, yoff, a + oz], [a + ox, yoff, b2 + oz], [a + ox, yoff + height, b2 + oz], [b2 + ox, yoff + height, a + oz]];
     for (const pts of [P1, P2]) {
       quad(vb, pts, UVQ, 6, layer, light, tint, wave, emis, mat);
       quad(vb, [pts[1], pts[0], pts[3], pts[2]], [UVQ[0], UVQ[1], UVQ[2], UVQ[3]], 6, layer, light, tint, wave, emis, mat);
@@ -412,7 +412,7 @@ export function meshChunk(pb, pm, pl, ptint, fast = false) {
               const texs = m.texs || m.tex >= 0 ? m.texs || m.tex : [0, 1, 2, 3, 4, 5].map(f => BLOCK_FACE_TEX[id * 6 + f]);
               box(vb, lo, hi, texs, W, 0, emis, mat, { noAO: true });
             }
-            if (bd.crossTex !== undefined) crossQuads(vb, bd.crossTex, ownLight(x, y, z), [255, 255, 255], 0, emis, mat || 6, false, 0.9, 0.85);
+            if (bd.crossTex !== undefined) crossQuads(vb, bd.crossTex, ownLight(x, y, z), [255, 255, 255], 0, emis, mat || 6, false, bd.crossS || 0.9, bd.crossH || 0.85, bd.crossY || 0);
             break;
           }
           case SHAPE.SLAB: {
@@ -453,6 +453,25 @@ export function meshChunk(pb, pm, pl, ptint, fast = false) {
                 else { lo = [7 / 16, ya, 0]; hi = [9 / 16, yb, 6 / 16]; }
                 box(vb, lo, hi, tex, W, 0, emis, mat, null);
               }
+            }
+            break;
+          }
+          case SHAPE.PANE: {
+            // a thin sheet that joins up with neighbouring panes, glass and solid walls
+            const tex = BLOCK_FACE_TEX[id * 6];
+            const W = [255, 255, 255];
+            const t0 = 7 / 16, t1 = 9 / 16;
+            const conn = (dx, dz) => { const nid = pb[P(x + dx, y, z + dz)]; return !!(BLOCKS[nid].pane || IS_OPAQUE[nid] || nid === B.glass); };
+            const cE = conn(1, 0), cW = conn(-1, 0), cS = conn(0, 1), cN = conn(0, -1);
+            const paneN = (dx, dz) => !!BLOCKS[pb[P(x + dx, y, z + dz)]].pane;
+            // faces: 0 +X, 1 -X, 2 +Y, 3 -Y, 4 +Z, 5 -Z; the end facing a joined pane is left off
+            if (!cE && !cW && !cS && !cN) {
+              box(vb, [0, 0, t0], [1, 1, t1], tex, W, 0, emis, mat, { noAO: true });
+              box(vb, [t0, 0, 0], [t1, 1, 1], tex, W, 0, emis, mat, { noAO: true });
+            } else {
+              if (cE || cW) box(vb, [cW ? 0 : t0, 0, t0], [cE ? 1 : t1, 1, t1], tex, W, 0, emis, mat, { noAO: true }, 63 & ~(paneN(1, 0) ? 1 : 0) & ~(paneN(-1, 0) ? 2 : 0));
+              if (cS || cN) box(vb, [t0, 0, cN ? 0 : t0], [t1, 1, cS ? 1 : t1], tex, W, 0, emis, mat, { noAO: true }, 63 & ~(paneN(0, 1) ? 16 : 0) & ~(paneN(0, -1) ? 32 : 0));
+              if (!(cE || cW) && !(cS || cN)) box(vb, [t0, 0, t0], [t1, 1, t1], tex, W, 0, emis, mat, { noAO: true });
             }
             break;
           }
@@ -554,20 +573,28 @@ export function meshChunk(pb, pm, pl, ptint, fast = false) {
             break;
           }
           case SHAPE.BED: {
+            // built facing north (head toward -z); the two halves are separate blocks
             const facing = cmeta & 3, head = (cmeta >> 2) & 1;
-            const top = head ? BED_HEAD : BED_FOOT;
-            const texs = [BED_SIDE, BED_SIDE, top, PLANKS_OAK, BED_SIDE, BED_SIDE];
-            // rotate the top texture so the pillow points toward the head end
-            const rotTop = facing === 1 || facing === 3;
-            for (let f = 0; f < 6; f++) {
-              if (!faceVisible(f, [0, 0, 0], [1, 9 / 16, 1])) continue;
-              let opts = null;
-              if (f === 2) {
-                opts = { rot: rotTop, uvOff: facing >= 2 ? [1, 1, -1, -1] : null };
-              }
-              boxFace(vb, f, [0, 0, 0], [1, 9 / 16, 1], texs[f], [255, 255, 255], 0, emis, mat, opts);
+            const T = bd.tex, BL = texLayer(T.blanket || 'blanket_red'), PI = texLayer(T.pillow || 'bed_pillow'), MA = texLayer(T.mattress || 'bed_mattress');
+            const parts = head ? [
+              [[0, 0, 0], [2, 3, 2], PLANKS_OAK], [[14, 0, 0], [16, 3, 2], PLANKS_OAK],
+              [[0, 3, 0], [16, 5, 16], PLANKS_OAK],
+              [[0, 3, 0], [16, 13, 2], PLANKS_OAK], [[-0.5, 13, -0.5], [16.5, 14, 2.5], PLANKS_OAK], [[0, 12, 0.5], [2, 15, 2], PLANKS_OAK], [[14, 12, 0.5], [16, 15, 2], PLANKS_OAK],
+              [[1, 5, 2], [15, 8, 16], MA],
+              [[2.5, 8, 2.5], [13.5, 10.5, 7], PI],
+              [[1, 5, 7.5], [15, 9, 16], BL], [[0.4, 4.5, 7.5], [1, 9, 16], BL], [[15, 4.5, 7.5], [15.6, 9, 16], BL],
+            ] : [
+              [[0, 0, 14], [2, 3, 16], PLANKS_OAK], [[14, 0, 14], [16, 3, 16], PLANKS_OAK],
+              [[0, 3, 0], [16, 5, 16], PLANKS_OAK],
+              [[0, 3, 14], [16, 9, 16], PLANKS_OAK], [[-0.5, 9, 13.5], [16.5, 10, 16.5], PLANKS_OAK],
+              [[1, 5, 0], [15, 8, 14], MA],
+              [[1, 5, 0], [15, 9, 13], BL], [[0.4, 4.5, 0], [1, 9, 13], BL], [[15, 4.5, 0], [15.6, 9, 13], BL],
+            ];
+            for (const [a, b2, tx] of parts) {
+              const [lo, hi] = rotateBox([a[0] / 16, a[1] / 16, a[2] / 16], [b2[0] / 16, b2[1] / 16, b2[2] / 16], facing);
+              box(vb, lo, hi, tx, [255, 255, 255], 0, emis, mat, { noAO: true });
             }
-            void BED_END;
+            void BED_HEAD; void BED_FOOT; void BED_SIDE; void BED_END;
             break;
           }
           default: break;
@@ -688,7 +715,7 @@ function lowestSky(pl) {
 // chunks: function(dx,dz) -> chunk or null ; chunk = {blocks, meta, light, tints}
 export function buildPadded(get, H = HEIGHT) {
   const size = PA * H;
-  const pb = new Uint8Array(size), pm = new Uint8Array(size), pl = new Uint8Array(size);
+  const pb = new Uint16Array(size), pm = new Uint8Array(size), pl = new Uint8Array(size);
   const pt = new Uint8Array(PA * 9);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const c = get(dx, dz);

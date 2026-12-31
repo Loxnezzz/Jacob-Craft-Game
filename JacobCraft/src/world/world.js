@@ -1,7 +1,7 @@
 // Main-thread world: chunk streaming, cross-chunk lighting, block edits, fluids, scheduled & random ticks.
 import { CHUNK, HEIGHT, SEA, idx, chunkKey } from './constants.js';
 import {
-  BLOCKS, B, SHAPE, LIGHT_FILTER, LIGHT_EMIT, IS_LIQUID, IS_OPAQUE, IS_WATERLOGGED, BLOCK_SHAPE,
+  BLOCKS, BLOCK_LIST, B, SHAPE, LIGHT_FILTER, LIGHT_EMIT, IS_LIQUID, IS_OPAQUE, IS_WATERLOGGED, BLOCK_SHAPE,
 } from './blocks.js';
 import { buildPadded } from './mesher.js';
 import { Terrain } from './terrain.js';
@@ -737,7 +737,7 @@ const cropTick = (w, x, y, z) => {
   const lit = Math.max(w.skyLight(x, y, z), w.blockLight(x, y, z));
   if (m < 7 && lit >= 9 && Math.random() < 0.35) w.setBlock(x, y, z, w.getBlock(x, y, z), m + 1, { noUpdate: true });
 };
-for (const b of BLOCKS) if (b.crop) RANDOM_TICK[b.id] = cropTick;
+for (const b of BLOCK_LIST) if (b.crop) RANDOM_TICK[b.id] = cropTick;
 const saplingTick = (w, x, y, z) => {
   if (Math.random() < 0.08 && w.skyLight(x, y, z) >= 9 && w.events.onGrowTree) w.events.onGrowTree(x, y, z, BLOCKS[w.getBlock(x, y, z)].sapling);
 };

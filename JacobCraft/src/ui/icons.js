@@ -144,7 +144,7 @@ export class IconFactory {
           if (b.shape === SHAPE.MODEL) this.icons[it.id] = this.modelIcon(b, tint);
           else if (it.flatIcon) {
             if (b.shape === SHAPE.DOOR) this.icons[it.id] = this.flatIcon([texLayer('door_top'), texLayer('door_bottom')], null);
-            else if (b.shape === SHAPE.BED) this.icons[it.id] = this.cubeIcon(texLayer('bed_head_top'), texLayer('bed_side'), texLayer('bed_side'), [null, null, null], 0.56);
+            else if (b.shape === SHAPE.BED) this.icons[it.id] = this.cubeIcon(texLayer(b.tex.blanket || 'blanket_red'), texLayer(b.tex.blanket || 'blanket_red'), texLayer('oak_planks'), [null, null, null], 0.56);
             else this.icons[it.id] = this.flatIcon([BLOCK_FACE_TEX[b.id * 6]], tint);
           } else {
             const top = BLOCK_FACE_TEX[b.id * 6 + 2];

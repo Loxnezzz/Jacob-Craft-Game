@@ -47,6 +47,18 @@ function fenceBoxes(world, x, y, z, tall) {
   return boxes;
 }
 
+function paneBoxes(world, x, y, z) {
+  const t0 = 7 / 16, t1 = 9 / 16;
+  if (!world) return [[t0, 0, t0, t1, 1, t1]];
+  const conn = (dx, dz) => { const b = BLOCKS[world.getBlock(x + dx, y, z + dz)]; return !!(b.pane || (b.opaque && b.shape === SHAPE.CUBE) || b.id === B.glass); };
+  const e = conn(1, 0), w = conn(-1, 0), s = conn(0, 1), n = conn(0, -1);
+  if (!e && !w && !s && !n) return [[0, 0, t0, 1, 1, t1], [t0, 0, 0, t1, 1, 1]];
+  const out = [[t0, 0, t0, t1, 1, t1]];
+  if (e || w) out.push([w ? 0 : t0, 0, t0, e ? 1 : t1, 1, t1]);
+  if (s || n) out.push([t0, 0, n ? 0 : t0, t1, 1, s ? 1 : t1]);
+  return out;
+}
+
 export function collisionBoxes(id, meta, world, x, y, z) {
   const b = BLOCKS[id];
   if (!b.solid) return NONE;
@@ -55,6 +67,7 @@ export function collisionBoxes(id, meta, world, x, y, z) {
     case SHAPE.SLAB: return meta & 1 ? [[0, 0.5, 0, 1, 1, 1]] : [[0, 0, 0, 1, 0.5, 1]];
     case SHAPE.STAIRS: return stairsBoxes(meta);
     case SHAPE.FENCE: return fenceBoxes(world, x, y, z, true);
+    case SHAPE.PANE: return paneBoxes(world, x, y, z);
     case SHAPE.DOOR: return (meta >> 2) & 1 ? doorBox(meta) : doorBox(meta);
     case SHAPE.FARMLAND: case SHAPE.PATH: return [[0, 0, 0, 1, 15 / 16, 1]];
     case SHAPE.CACTUS: return [[1 / 16, 0, 1 / 16, 15 / 16, 15 / 16, 15 / 16]];
@@ -93,6 +106,7 @@ export function selectionBoxes(id, meta, world, x, y, z) {
     }
     case SHAPE.SNOW_LAYER: return [[0, 0, 0, 1, ((meta & 7) + 1) * 2 / 16, 1]];
     case SHAPE.FENCE: return fenceBoxes(world, x, y, z, false);
+    case SHAPE.PANE: return paneBoxes(world, x, y, z);
     case SHAPE.LANTERN: return meta & 1 ? [[5 / 16, 3 / 16, 5 / 16, 11 / 16, 1, 11 / 16]] : [[5 / 16, 0, 5 / 16, 11 / 16, 9 / 16, 11 / 16]];
     case SHAPE.FLAT: return [[0, 0, 0, 1, 1 / 16, 1]];
     case SHAPE.MODEL: return modelBoxes(BLOCKS[id], meta);

@@ -41,6 +41,7 @@ export const PAL = {
   storm: ['#1c1440', '#4a2f9c', '#8460e8', '#c0a4ff', '#ffffff'],
   gill: ['#06343a', '#0c5a64', '#16909a', '#46c8c8', '#b0f4ec'],
   brass: ['#4a3208', '#7e5a14', '#b48a2a', '#dcb84e', '#f8e49a'],
+  wayfinder: ['#123a3a', '#1e6a66', '#2fb0a0', '#7ef0d8', '#e8fff8'],
   gunmetal: ['#16181c', '#262a30', '#3a4048', '#56606a', '#848e98'],
 };
 
@@ -137,6 +138,77 @@ const ART = {
       if (u > -2.4 && u <= -1.2 && Math.abs(v) < 3.6) return Math.abs(v) > 2.8 ? pal[1] : pal[3];
       if (u > -6.2 && u <= -2.4 && Math.abs(v) < 0.8) return (Math.round(u * 1.4) & 1) ? PAL.leather[1] : PAL.leather[3];
       if (u > -7.6 && u <= -6.2 && Math.abs(v) < 1.3) return pal[3];
+      return null;
+    });
+  },
+  knife(s, pal) {
+    frame(s, 6.2, 9.8, (u, v) => {
+      if (u > -0.2 && u < 5.4) { const top = 1.0, bot = -1.1 + Math.max(0, u - 2.6) * 0.42; if (v <= top && v >= bot) return v > 0.5 ? pal[4] : v < bot + 0.5 ? pal[1] : pal[3]; }
+      if (u > -1.0 && u <= -0.2 && Math.abs(v) < 1.6) return pal[1];
+      if (u > -4.8 && u <= -1.0 && Math.abs(v) < 0.85) return (Math.round(u * 1.4) & 1) ? PAL.wood[1] : PAL.wood[3];
+      if (u > -5.6 && u <= -4.8 && Math.abs(v) < 1.0) return pal[2];
+      return null;
+    });
+  },  shotgun(s) {
+    const g = PAL.gunmetal, w = PAL.wood;
+    frame(s, 6.4, 9.6, (u, v) => {
+      if (u > 0 && u < 11.6 && v > 0.1 && v < 1.1) return v > 0.7 ? g[4] : g[3];          // upper barrel
+      if (u > 0 && u < 11.6 && v > -0.9 && v <= 0.1) return v > -0.4 ? g[2] : g[1];        // lower barrel
+      if (u > 1.4 && u < 6.4 && v <= -0.9 && v > -1.9) return v > -1.3 ? w[3] : w[1];     // fore-end
+      if (u > -0.8 && u <= 0.6 && v > -1.4 && v < 1.4) return g[2];                         // receiver
+      const sv = -0.6 + (u + 0.8) * 0.36;
+      if (u <= -0.8 && u > -6.8 && v < sv + 1.0 && v > sv - 1.7) return v > sv ? w[4] : w[2];   // stock
+      if (u > -0.4 && u < 1.6 && v > -2.6 && v < -1.4 && !(u > 0.1 && u < 1.0 && v > -2.1)) return g[1];   // trigger guard
+      return null;
+    });
+  },  khopesh(s) {
+    // a sickle-sword: straight grip, then a long blade bending into a hook
+    const g = PAL.gold, w = PAL.wood;
+    for (let i = 0; i < 4; i++) { s.set(3 + i, 12 - i, w[1 + (i % 2)]); s.set(4 + i, 13 - i, w[2]); }
+    s.set(6, 9, g[3]); s.set(7, 10, g[2]); s.set(5, 8, g[2]);
+    const pts = [[8, 8], [9, 7], [10, 6], [11, 5], [12, 4], [13, 4], [14, 5], [14, 6], [13, 7]];
+    pts.forEach(([x, y], k) => { s.set(x, y, k > 5 ? g[4] : g[3]); s.set(x - 1, y, g[2]); if (k < 6) s.set(x, y - 1, g[4]); });
+  },  shell(s) {
+    for (const [cx, cy, tilt] of [[6, 9, 0], [10, 8, 1]]) for (let k = 0; k < 9; k++) for (let j = -1; j <= 1; j++) {
+      const x = cx + j + (tilt ? Math.round(k * 0.2) : 0), y = cy + 4 - k;
+      s.set(x, y, k < 3 ? (j === 1 ? '#a87a2a' : '#d8a840') : j === -1 ? '#e05a48' : j === 1 ? '#901c14' : '#c8382c');
+    }
+  },  lair_compass(s) {
+    // dark rune-ringed compass with a glowing teal needle
+    for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) {
+      const d = Math.hypot(x - 8.5, y - 8.5);
+      if (d < 7) s.set(x, y, d > 5.8 ? PAL.wayfinder[1] : d > 5 ? '#2a2236' : pick(['#1a1626', '#221c30', '#2a2238'], 0.6 - d * 0.05));
+    }
+    for (const [x, y] of [[8, 2], [14, 8], [8, 14], [2, 8]]) s.set(x, y, PAL.wayfinder[4]);
+    for (let t = 0; t < 5; t++) { s.set(8 + Math.round(t * 0.6), 8 - t, t > 3 ? PAL.wayfinder[4] : PAL.wayfinder[3]); s.set(8 - Math.round(t * 0.4), 9 + t * 0.8, '#5a5068'); }
+    s.set(8, 8, '#e8fff8');
+  },  wick(s) {
+    // a short twisted pale wick with a faint greenish glow at its tip
+    for (let y = 4; y < 14; y++) { const x = 8 + Math.round(Math.sin(y * 0.9) * 0.8); s.set(x, y, y % 2 ? '#e8e2d2' : '#d0c8b4'); s.set(x + 1, y, '#b8b0a0'); }
+    s.set(8, 3, '#e8f4d8'); s.set(9, 3, '#c8e0b0'); s.set(8, 2, '#d0f0c0'); s.set(7, 3, '#a8c890');
+    s.set(9, 14, '#6a6458'); s.set(8, 14, '#7a7468');
+  },  nemes(s) {
+    // striped gold and lapis headdress with lappets and a cobra on the brow
+    const g = PAL.gold;
+    for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) {
+      const top = y < 7 && x > 3 && x < 12, lap = y >= 7 && (x < 6 || x > 9);
+      if (!top && !lap) continue;
+      s.set(x, y, (y % 2 ? g[3] : '#2a5ab8'));
+    }
+    for (let x = 6; x < 10; x++) for (let y = 7; y < 11; y++) s.set(x, y, '#d8cdb0');
+    s.set(7, 8, '#40e8d0'); s.set(8, 8, '#40e8d0'); s.set(7, 2, g[4]); s.set(8, 2, g[4]); s.set(7, 3, '#e02040');
+  },  tnt_launcher(s) {
+    const g = PAL.gunmetal, w = PAL.wood, br = PAL.brass;
+    frame(s, 5.6, 10.4, (u, v) => {
+      if (u > 10.2 && u < 12.2 && Math.abs(v) < 1.5) return v > 0.4 ? '#e04a3a' : '#a82a20';           // TNT nose in the muzzle
+      if (u > 9.4 && u < 10.6 && Math.abs(v) < 2.2) return v > 0.6 ? br[4] : br[2];                   // muzzle band
+      if (u > 4.6 && u < 5.6 && Math.abs(v) < 2.1) return br[3];                                         // middle band
+      if (u > -1.2 && u < 10.4 && Math.abs(v) < 1.85) return v > 0.8 ? g[4] : v > -0.6 ? g[3] : g[1];   // fat tube
+      if (u > -1.8 && u < -0.6 && Math.abs(v) < 2.0) return br[2];                                       // breech cap
+      if (u > 2.4 && u < 4.4 && v <= -1.85 && v > -4.6) return v < -4 ? w[1] : w[3];                    // grip
+      const sv = -0.4 + (u + 1.5) * 0.32;
+      if (u <= -1.5 && u > -6 && v < sv + 1.1 && v > sv - 1.5) return v > sv ? w[4] : w[2];            // stock
+      if (u > 0.4 && u < 2.0 && v > 1.85 && v < 3.0) return g[2];                                       // sight
       return null;
     });
   },
