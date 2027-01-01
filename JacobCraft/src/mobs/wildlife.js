@@ -11,6 +11,7 @@
 import { Mob, MOB_CLASSES, VARIANTS, SPAWNERS } from './mobs.js';
 import { MOBS, ANIMAL_SPAWNS, NIGHT_SPAWNS, DAY_SPAWNS, join } from './defs.js';
 import { MODELS, PAT, box, part, finalize, beast, bird, eyes } from './models.js';
+import { SONGBIRD, BOG_WISP, DOLPHIN, faceForward } from './remodel.js';
 import { ANIMS, set } from './anim.js';
 import { BIOME } from '../world/biomes.js';
 import { BLOCKS, IS_LIQUID } from '../world/blocks.js';
@@ -37,12 +38,7 @@ function recolor(base, swaps, glow = []) {
 
 // ===================================================================== models
 // --- songbirds (meadowlark / robin / bluebird variants)
-MODELS.songbird = bird({
-  legH: 1.6, body: [3.2, 3.2, 4.6], head: [2.6, 2.6, 2.6], beak: [0.8, 0.7, 1.3], headUp: 0.8, headInset: 0.9,
-  colors: { body: '#8a6a3a', body2: '#6a4a26', head: '#8a6a3a', leg: '#c8a070', beak: '#3a3020', wing: '#6a4a26', wing2: '#4a3218' },
-  bodyExtra: [box([-1.35, -1.3, -2.4], [2.7, 2.2, 0.3], '#f0d040', PAT.noise), box([-0.4, 0.2, -2.45], [0.8, 0.8, 0.2], '#2a2018', PAT.flat)],
-  tail: [box([-1, -0.4, 0], [2, 0.8, 2.6], '#5a3a1c', PAT.feathers)],
-});
+MODELS.songbird = SONGBIRD;
 // --- owl: round body, big facial disc, ear tufts, huge eyes
 MODELS.owl = bird({
   legH: 1.5, body: [5, 7, 5], head: [5.2, 4.6, 4.6], beak: [0.8, 1.1, 0.8], headUp: 1.0, headInset: 2.4,
@@ -117,6 +113,7 @@ MODELS.eagle = soarer({ body: '#5a3a22', body2: '#3e2814', head: '#f2efe6', head
     tail: { pivot: [0, 12.4, 7.2], rx: 0.9, boxes: [box([-1.2, -1, -0.5], [2.4, 2.4, 6], '#d8d2c6', PAT.stripes, '#4a4640', 2)], tip: { pivot: [0, 12.4, 12.8], rx: 0.2, boxes: [box([-1.3, -1.1, -0.2], [2.6, 2.6, 4.5], '#d8d2c6', PAT.stripes, '#4a4640', 2)] } },
   });
 }
+faceForward(MODELS.lynx, 1, 0.7, -4.4, 2.6, 1.3, '#cfc8bc', '#c8a83a');
 // --- camel: long legs, two humps, a long curved neck; a saddle sits between the humps
 {
   const [E, Lid] = eyes(2.6, 0.6, -5.2, 1.0, 1.4, '#b89458', '#2a1e12');
@@ -169,9 +166,12 @@ MODELS.eagle = soarer({ body: '#5a3a22', body2: '#3e2814', head: '#f2efe6', head
 // --- recoloured cousins
 MODELS.snow_hare = recolor(MODELS.rabbit, [['#8a6a4a', '#f2f0ec'], ['#a88a6a', '#ffffff']]);
 MODELS.frostfang = recolor(MODELS.wolf, [['#8c8c8a', '#dfe8ee'], ['#7c7c7a', '#b8ccd8'], ['#d8d6d0', '#f4f8fa'], ['#a8a6a0', '#c8d8e2'], ['#e8b830', '#9ad8ff'], ['#e8e6e0', '#ffffff']], ['#9ad8ff']);
-MODELS.cinder_hound = recolor(MODELS.wolf, [['#8c8c8a', '#2a2422'], ['#7c7c7a', '#1a1614'], ['#d8d6d0', '#e05a18'], ['#a8a6a0', '#3a2a24'], ['#e8b830', '#ffae3a'], ['#e8e6e0', '#ff7a1a']], ['#ffae3a', '#e05a18']);
+MODELS.cinder_hound = recolor(MODELS.wolf, [['#8c8c8a', '#2a2422'], ['#7c7c7a', '#1a1614'], ['#d8d6d0', '#3c2620'], ['#a8a6a0', '#4a2c20'], ['#e8b830', '#ffae3a'], ['#e8e6e0', '#ff7a1a'], ['#c89a9a', '#ff6a1a']], ['#ffae3a', '#ff6a1a']);
+for (const pt of MODELS.cinder_hound.parts) { // embers showing through the coat
+  if (pt.name === 'body' || /^shin|^tail/.test(pt.name)) pt.boxes = pt.boxes.map((b, i) => (b.p === PAT.fur && (pt.name !== 'body' || i > 1) ? Object.assign({}, b, { p: PAT.lava, c2: [1, 0.42, 0.08] }) : b));
+}
 MODELS.glimmerstag = recolor(MODELS.deer, [['#9a6a3e', '#ece8e2'], ['#8a5e36', '#dcd6cc'], ['#e8d8b8', '#ffffff'], ['#d8c8a8', '#bfe8ff']], ['#bfe8ff']);
-MODELS.lanternfish = recolor(MODELS.fish, [['#c8a06a', '#22283a'], ['#a8804a', '#141826']]);
+MODELS.lanternfish = recolor(MODELS.fish, [['#c8a06a', '#2c3552'], ['#a8804a', '#1a2038'], ['#f0e6d0', '#46527a'], ['#d8b040', '#a8f0ff']]);
 MODELS.lanternfish.parts[0].boxes.push(box([-0.15, 4, -5.5], [0.3, 0.3, 2.5], '#3a3a4a', PAT.flat), box([-0.5, 3.6, -6], [1, 1, 1], '#a8f0ff', PAT.glow));
 // --- magma beetle: a glowing shell on six little legs
 MODELS.magma_beetle = finalize({
@@ -186,14 +186,7 @@ MODELS.magma_beetle = finalize({
     }),
   ],
 });
-// --- bog wisp: a cold green light with a dim halo
-MODELS.bog_wisp = finalize({
-  anim: 'wisp', height: 8,
-  parts: [
-    part('body', null, [0, 4, 0], [box([-1.2, -1.2, -1.2], [2.4, 2.4, 2.4], '#d8ffb0', PAT.glow), box([-2, -2, -2], [4, 4, 4], '#4a8a3a', PAT.glow)]),
-    part('ring', 'body', [0, 4, 0], [box([-3.2, -0.2, -0.2], [1, 0.4, 0.4], '#a8f080', PAT.glow), box([2.2, -0.2, -0.2], [1, 0.4, 0.4], '#a8f080', PAT.glow), box([-0.2, -0.2, -3.2], [0.4, 0.4, 1], '#a8f080', PAT.glow), box([-0.2, -0.2, 2.2], [0.4, 0.4, 1], '#a8f080', PAT.glow)]),
-  ],
-});
+MODELS.bog_wisp = BOG_WISP;
 // --- dragonfly: long thin body, four glassy wings
 MODELS.dragonfly = finalize({
   anim: 'bat', height: 2,
@@ -203,19 +196,7 @@ MODELS.dragonfly = finalize({
     part('wingR', 'body', [0.3, 1.2, -0.6], [box([0, 0, -0.5], [3.4, 0.1, 1.1], '#d8f0ff', PAT.flat), box([0, 0, 0.8], [3, 0.1, 1], '#d8f0ff', PAT.flat)]),
   ],
 });
-// --- dolphin
-function swimmer(o) {
-  const parts = [];
-  parts.push(part('body', null, [0, o.h / 2, 0], [box([-o.w / 2, -o.h / 2, -o.l / 2], [o.w, o.h, o.l], o.c, PAT.noise, o.c2), box([-o.w / 2 + 0.3, -o.h / 2 - 0.05, -o.l / 2 + 1], [o.w - 0.6, o.h * 0.4, o.l - 3], o.belly, PAT.flat),
-    box([-0.4, o.h / 2, -1], [0.8, o.fin, 3], o.c2, PAT.flat), box([-o.w / 2 - 2.4, -o.h / 2 + 0.5, -o.l / 2 + 3.5], [2.4, 0.5, 2.6], o.c2, PAT.flat), box([o.w / 2, -o.h / 2 + 0.5, -o.l / 2 + 3.5], [2.4, 0.5, 2.6], o.c2, PAT.flat)].concat(o.bodyExtra || [])));
-  parts.push(part('head', 'body', [0, o.h / 2, -o.l / 2], [box([-o.w / 2 + 0.4, -o.h / 2 + 0.3, -o.snout], [o.w - 0.8, o.h - 0.8, o.snout], o.c, PAT.noise, o.c2), box([-o.w / 2 + 0.38, 0.2, -2.2], [0.1, 0.8, 0.8], '#101010', PAT.flat), box([o.w / 2 - 0.48, 0.2, -2.2], [0.1, 0.8, 0.8], '#101010', PAT.flat)].concat(o.headExtra || [])));
-  parts.push(part('tail', 'body', [0, o.h / 2, o.l / 2], [box([-o.w / 2 + 0.8, -o.h / 2 + 0.8, 0], [o.w - 1.6, o.h - 1.6, o.tail], o.c, PAT.noise, o.c2)]));
-  parts.push(part('fluke', 'tail', [0, o.h / 2, o.l / 2 + o.tail], o.vertical
-    ? [box([-0.3, -o.h * 0.6, -0.5], [0.6, o.h * 1.5, 2.2], o.c2, PAT.flat)]
-    : [box([-o.w * 0.9, -0.3, -0.5], [o.w * 1.8, 0.6, 2.4], o.c2, PAT.flat)]));
-  return finalize({ parts, anim: 'swim', height: o.h });
-}
-MODELS.dolphin = swimmer({ w: 4.4, h: 4.6, l: 15, snout: 4.4, tail: 5, fin: 2.6, c: '#7a8a9a', c2: '#5a6a7a', belly: '#d8dee4', headExtra: [box([-0.9, -1.8, -6.4], [1.8, 1.2, 2.4], '#7a8a9a', PAT.noise)] });
+MODELS.dolphin = DOLPHIN;
 // --- jellyfish: a pale glowing bell trailing tentacles
 MODELS.jellyfish = finalize({
   anim: 'jelly', height: 10,

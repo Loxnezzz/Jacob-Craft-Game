@@ -1,6 +1,7 @@
 // Creature definitions: stats, behaviour flags, drops, sounds and spawning.
 import { MODELS } from './models.js';
 import './wildModels.js';
+import './remodel.js';
 import { BIOME } from '../world/biomes.js';
 
 export const MOBS = {};
