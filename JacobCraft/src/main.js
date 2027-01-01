@@ -14,6 +14,7 @@ import { Game } from './game/game.js';
 import { hashString } from './core/noise.js';
 import { installExtensions } from './game/extensions.js';
 import { Multiplayer } from './ui/multiplayer.js';
+import { openCustomizer } from './ui/customize.js';
 import { DEFAULT_BINDS } from './game/input.js';
 import { PerfKeeper, suggestGraphics } from './game/perf.js';
 
@@ -91,7 +92,10 @@ class App {
     this.applySettings();
 
     this.backdrop = new Backdrop(); this.backdrop.show(); this.mode = 'menu';
-    this.menus.title();
+    // the very first time the game is opened, people set up their player before anything else
+    const S = this.settings, first = !S.metPlayer && !S.look;
+    if (!S.metPlayer) { S.metPlayer = 1; this.saveSettings(); }
+    if (first) openCustomizer(this.menus, () => this.menus.title(), null, true); else this.menus.title();
     boot.remove();
     this.icons.fillIn();
     this.loop();
@@ -99,7 +103,7 @@ class App {
 
   // two tabs share the saved settings, but each remembers who is playing in it
   saveSettings() {
-    localStorage.setItem('jc_settings', JSON.stringify(this.settings));
+    try { localStorage.setItem('jc_settings', JSON.stringify(this.settings)); } catch (e) { /* storage off or full */ }
     try { sessionStorage.setItem('jc_me', JSON.stringify({ playerName: this.settings.playerName, look: this.settings.look })); } catch (e) { /* storage off */ }
   }
   applySettings(changed) {

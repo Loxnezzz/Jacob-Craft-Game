@@ -74,6 +74,7 @@ export function makeLogo(texData, text = 'JACOB CRAFT') {
 const BUGS = 'https://github.com/Loxnezzz/Jacob-Craft-Game/issues';
 
 const WHATS_NEW = [
+  ['Character Maker', 'A whole new character screen: 56 ready-made looks, 300 pieces to mix, heights, hair dye, and a Paint page where you draw on your skin pixel by pixel. New players start here.'],
   ['Report a Bug', 'Something broken? Press Report a Bug on the title screen or the pause menu and tell us about it.'],
   ['Kabloo Walks Properly', 'It tiptoes on its three feet, leans, nods, and lets its lid and fuse bounce along.'],
   ['Pigs and Sheep', 'You always have some nearby now. When there are none around, a herd wanders in.'],

@@ -30,7 +30,7 @@ That's all. The whole game is in that one file, and it works without internet. Y
 | ![Stormjaw at sunset](media/stormjaw.jpg) | **Take on giants.** Wake the king under the pyramid, hunt the great beasts, and call Stormjaw or Reefmaw if you dare. |
 | ![A plane over lavender fields](media/plane.jpg) | **Fly.** Tame and ride a dragon, or build a plane. Try not to crash it. |
 | ![The journal's web of goals](media/journal.jpg) | **Follow the story, or don't.** Press **J** for the journal: a web of goals with rewards, drawings of the creatures you meet, and an ending. |
-| ![Players dancing in a village](media/friends.jpg) | **Be anyone, with anyone.** Ready-made skins, a character customizer, emotes, and worlds you can share with friends. |
+| ![Players dancing in a village](media/friends.jpg) | **Be anyone, with anyone.** 56 ready-made looks, a deep character maker with a paint page, emotes, and worlds you can share with friends. |
 
 There's also farming, cooking, fishing, brewing, enchanting, taming, villagers who trade, and people who need your help.
 

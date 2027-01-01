@@ -39,7 +39,7 @@ One player opens their world from the pause menu (**Play With Friends**), and th
 - **People to talk to**: seventeen characters in the landmarks, airstrips and mineshafts, with questions to ask, jobs with rewards and small shops. A yellow `!` floats over anybody who still needs help.
 - **Gear**: glasses and Night Vision Goggles (N) for the helmet slot, binoculars that zoom and measure, and six shields with their own slot and powers (hold F, or right click with a sword).
 - **Food**: dozens of dishes, from pizza and sushi to a cake you put down and share.
-- **Your character**: 32 ready-made skins, a customizer, and Minecraft skins, dropped in as the skin file or as a picture of it.
+- **Your character**: 56 ready-made looks, a deep character maker (face, hair, dye, clothes, hats, extras, height, and a Paint page for drawing on your skin), and Minecraft skins, dropped in as the skin file or as a picture of it.
 - **Combat**: swords, daggers, axes, maces, spears (melee or thrown), bows, crossbows and two fictional flintlocks (Emberlock Pistol, Thunder Blunderbuss) that use Iron Shot and Gunpowder; TNT; hit feedback, stylised (non-graphic) damage effects that can be turned off.
 - **Modern firearms**: the full-auto Ironstorm AR (30 rounds, headshots, red-dot sight) and the Skybreaker RPG, whose rockets blow craters in the world. Both are crafted, need ammo, and show an ammo counter, hit markers and kill streaks.
 - **The Kaiju**: craft a Tide Horn and blow it under open sky to call Reefmaw, the Walking Reef, a 20-block-tall coral titan that flattens trees and houses. Shoot its glowing lure to stun it. Its pearl upgrades the AR into the Reefbreaker.

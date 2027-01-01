@@ -3,7 +3,7 @@
 // multiplayer) from a plain state object; drawArm() is the same arm seen from your own eyes; paintHuman() is the
 // software-drawn version for the inventory and the customizer.
 import { PAT } from '../mobs/models.js';
-import { skinLayout, lookBoxes, skinData, normalizeLook } from './skin.js';
+import { skinLayout, lookBoxes, skinData, normalizeLook, HEIGHTS } from './skin.js';
 import { armorLook } from './armorLooks.js';
 import { heldModel, pushHeldModel } from './heldModels.js';
 import { shieldBoxes } from './shieldModels.js';
@@ -42,7 +42,7 @@ export function buildHuman(look, armor = []) {
   // plates widen the body, so the arms move out by as much and hang beside them, not inside
   const wide = Math.max(4, ...A.body.filter(b => b.o[1] < 8 && b.o[1] + b.s[1] > 0.5).map(b => Math.max(-b.o[0], b.o[0] + b.s[0]))), ax = 4 + aw / 2 + (wide > 4 ? Math.min(1.5, wide - 4 + (A.armR.length ? 0.45 : 0.25)) : 0);
   // glasses leave hair and hat alone, but only one pair fits on a nose
-  const X = lookBoxes(A.keepHat && look.glasses !== 'none' ? Object.assign({}, look, { glasses: 'none' }) : look, { helmet: helmet && !A.keepHair, noHat: helmet && !A.keepHat, noBack: A.coversBack });
+  const X = lookBoxes(A.keepHat && look.glasses !== 'none' ? Object.assign({}, look, { glasses: 'none' }) : look, { helmet: helmet && !A.keepHair, noHat: helmet && !A.keepHat, noBack: A.coversBack, noChest: !!armor[1] });
   const parts = [], index = {};
   const add = (name, parent, at, boxes, extra) => {
     const pi = parent ? index[parent] : -1, pp = pi >= 0 ? parts[pi].pivot : [0, 0, 0];
@@ -71,6 +71,15 @@ function modelFor(memo, look, armor) {
   const key = keyOf(look) + '|' + armor.join(',');
   if (memo.key !== key) { memo.key = key; memo.model = buildHuman(look, armor); memo.mats = memo.model.parts.map(() => mat4.create()); }
   return memo.model;
+}
+
+// How somebody stands when they are not busy. Same signs as emotePose: + lifts a limb forward, +z moves the right side out.
+function stancePose(id, t, S) {
+  const b = Math.sin(t * 5);
+  if (id === 'hero') { S('armR', -0.12, 0, 0.34); S('armL', -0.12, 0, -0.34); S('legR', 0, 0, 0.1); S('legL', 0, 0, -0.1); S('head', 0.1); }
+  else if (id === 'cool') { S('armR', 0.22, 0, 0.16); S('armL', 0.22, 0, -0.16); S('body', -0.05, 0.12, 0.03); S('legR', 0.2, 0, 0.06); S('head', 0.05, -0.1, -0.09); }
+  else if (id === 'bouncy') { S('armR', 0.25 * b, 0, 0.28); S('armL', -0.25 * b, 0, -0.28); S('head', 0, 0, 0.09 * Math.sin(t * 2.5)); S('body', 0, 0.1 * Math.sin(t * 2.5), 0); }
+  else if (id === 'shy') { S('armR', 0.42, 0, -0.14); S('armL', 0.42, 0, 0.14); S('head', -0.16, 0.14); S('legR', 0, 0, -0.03); S('legL', 0, 0, 0.03); }
 }
 
 const TMP = mat4.create(), NUM = [0, 0, 0], WHITE2 = [1, 1, 1];
@@ -135,6 +144,7 @@ export function drawHuman(game, er, F, s, memo) {
     if (s.tilt) { S('armL', -0.95, 0.28); S('armR', -0.62, -0.28); }                                       // both hands on the stick
     if (s.chute) { S('armL', -2.7, 0, 0.2); S('armR', -2.4, 0, -0.2); S('legL', -0.25); S('legR', 0.1); }
     S('head', s.emote ? 0 : -(s.pitch - (s.tilt ? s.tilt[0] : 0)), headYaw);
+    if (look.stance !== 'normal' && !moving && !s.emote && !held && !s.riding && s.onGround && !s.sneaking && !s.flying && !s.tilt && !s.chute && !s.optic && !s.block && !(s.swing > 0)) stancePose(look.stance, t, (n, rx = 0, ry, rz) => S(n, -rx, ry, rz));
     if (s.emote) emotePose(s.emote, (n, rx = 0, ry, rz, tx, ty, tz) => S(n, -rx, ry, rz, tx, ty, tz));
     // shield up: the forearm comes forward and the shield turns to face the danger
     const b = memo.guard = (memo.guard || 0) + ((s.block ? 1 : 0) - (memo.guard || 0)) * Math.min(1, dtF * 14), sh = m.index.shield;
@@ -162,7 +172,8 @@ export function drawHuman(game, er, F, s, memo) {
   const l = game.world.getLight(Math.floor(s.x), Math.floor(s.y + 1), Math.floor(s.z));
   const light = [(l >> 4) / 15, (l & 15) / 15, Math.max(0, s.hurtTime || 0) * 1.6, 0];
   if (s.chute) drawParachute(er, W, light, t);
-  mat4.scale(W, W, SCALE, SCALE, SCALE);
+  const size = SCALE * (HEIGHTS[look.height] || 1);
+  mat4.scale(W, W, size, size, size);
   for (let i = 0; i < m.parts.length; i++) {
     const part = m.parts[i], q = P[i], M = mats[i];
     M.set(part.pi >= 0 ? mats[part.pi] : W);
@@ -240,6 +251,7 @@ export function paintHuman(canvas, look, armor, view = {}) {
     POSE.body = [0, 0, 0];
     emotePose(view.emote, (n, rx = 0, ry = 0, rz = 0) => { const q = POSE[n]; q[0] += rx; q[1] += ry; q[2] += rz; });
   }
+  if (look.stance && look.stance !== 'normal' && !view.emote && !view.walk && !it) { POSE.body = [0, 0, 0]; stancePose(look.stance, t, (n, rx = 0, ry = 0, rz = 0) => { const q = POSE[n]; q[0] += rx; q[1] += ry; q[2] += rz; }); }
   const extra = it ? heldParts(it, view.held, m, aim, view.tex) : [];
   const poseOf = (pt) => {
     const q = POSE[pt.name], r = pt.rest;
@@ -250,7 +262,9 @@ export function paintHuman(canvas, look, armor, view = {}) {
     if (pt.spin) return [0, t * pt.spin, 0];
     return r || null;
   };
-  paintModel(canvas, m.parts.concat(extra), poseOf, Object.assign({ yaw: (aim ? 0.95 : 0.42) + headYaw * 0.3, pitch: -0.12, midY: 15.6, span: 41, time: t, skin: data }, view));
+  const V = Object.assign({ yaw: (aim ? 0.95 : 0.42) + headYaw * 0.3, pitch: -0.12, midY: 15.6, span: 41, time: t, skin: data }, view), tall = HEIGHTS[look.height] || 1;
+  V.midY /= tall; V.span /= tall;                                                                      // short people look short: the feet stay where they are
+  paintModel(canvas, m.parts.concat(extra), poseOf, V);
 }
 // the held item as parts for the software painter: 3D weapons from their boxes, everything else from its picture
 function heldParts(it, held, m, aim, tex) {

@@ -552,3 +552,32 @@ body.gunHud #captions { bottom: 150px; }
 #intro .ihint { position: absolute; bottom: 2.6vh; left: 50%; transform: translateX(-50%); z-index: 2; font: 19px var(--font-ui); color: #999; white-space: nowrap; }
 #intro .iskip { position: absolute; top: 2vh; right: 2vw; z-index: 3; font: 22px var(--font-ui); background: rgba(0,0,0,0.5); color: #ddd; border: 2px solid #666; padding: 4px 14px; cursor: pointer; } #intro .iskip:hover { color: #fff; border-color: #aaa; }
 #intro .iskip.go { background: #3a7a2a; border-color: #8ad86a; color: #fff; font-size: 26px; }
+/* ---------- the big customizer: picture buttons, outfits, paint ---------- */
+.dialog.custom { width: min(980px, 97vw); gap: 8px; }
+.czHello { text-align: center; color: #ffe070 !important; }
+.czQuick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.czQuick .btn { width: 100%; min-width: 0; margin: 0; padding: 4px 2px; font-size: 19px; white-space: nowrap; }
+.czQuick .btn:disabled { opacity: 0.45; }
+.dialog.custom .tabs { gap: 3px; }
+.dialog.custom .tab { padding: 2px 9px; font-size: 19px; }
+.czPics { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px; }
+.czPic { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 3px 2px 2px; background: #20242f; border: 2px solid #484856; color: #ccd; font: 15px/14px var(--font-ui); cursor: pointer; }
+.czPic canvas { width: 60px; height: auto; display: block; }
+.czPic:hover { border-color: #8a8ac0; }
+.czPic.on { background: #2f5a24; border-color: #9fe07a; color: #fff; }
+.czChip.one { width: 30px; padding: 1px 0; text-align: center; }
+.czFoot { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.czFoot .czNote { flex: 1; min-width: 0; }
+.czFoot .btn { width: auto; min-width: 0; margin: 0; flex: none; }
+.czTools { display: flex; flex-direction: column; gap: 6px; }
+.czGap { width: 8px; }
+.czTools .czChip { padding: 2px 7px; font-size: 18px; }
+.czTools .czSwatch { width: 26px; height: 26px; }
+.czPaint { align-self: center; max-width: 100%; cursor: crosshair; touch-action: none; }
+.czPresets .czPreset canvas { width: 76px; height: 104px; }
+@media (max-width: 640px) { .dialog.custom { overflow-y: auto; } .czPics { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } }
+.dialog.custom .czLeft { min-height: 0; }
+.dialog.custom .czStage { flex: 1 1 200px; height: auto; min-height: 170px; max-height: 380px; }
+.dialog.custom .czStage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.dialog.custom .czName, .dialog.custom .czQuick { flex: none; }
+@media (max-width: 640px) { .dialog.custom .czStage { flex: none; height: 260px; } }

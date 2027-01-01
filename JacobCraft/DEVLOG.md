@@ -198,3 +198,10 @@ The two versions of the game became one. This one is the base; everything `Jacob
 - **Speed**: cloud noise and item pictures are made when needed, chunk lookups without text keys, meshing and place searches spread over frames, shaders built behind the loading screen.
 - New worlds start facing an open view.
 - `PROTO` is 5, so friends need the same version.
+
+### Character maker and bug reports (also 1.4)
+- `ui/customize.js` is rebuilt: ten pages, picture buttons drawn a few per frame and only while visible (IntersectionObserver), undo, saved looks, outfits, "Mix This Page".
+- New look fields in `gfx/skin.js`: `eyes2, dye, hairColor2, beardColor, ears, nose, pattern, sleeves, letter, hands, neck, waist, shoeStyle, height, stance, paint` (plus colours). Unknown or missing fields fall back to `DEFAULT_LOOK`, so old saves and friends still work.
+- `paint` is a compact text of hand-painted pixels (5 letters each), drawn over the finished skin, so clothes can change underneath.
+- `settings.metPlayer` is set the first time the game opens; only that first time goes straight to the character maker.
+- "Report a Bug" on the title screen and pause menu opens a GitHub form with the game details filled in (`.github/ISSUE_TEMPLATE`).
