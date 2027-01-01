@@ -317,11 +317,14 @@ export function installExtensions(game) {
   };
 
   // ------------------------------------------------------------ commands
+  // creatures answer to their id and to the name people see ('kabloo' is stored as 'boomcap')
+  const called = (k) => MOBS[k].name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const mobId = (s) => { const w = String(s || '').toLowerCase(); return MOBS[w] || NPCS[w] ? w : Object.keys(MOBS).find(k => called(k) === w) || w; };
   game.extraCommand = (name, args) => {
     if (name === 'spawn' || name === 'summon') {
-      const kind = args[0];
+      const kind = mobId(args[0]);
       if (NPCS[kind]) { const q = game.player, l = q.lookDir(), n = settleNPC(game, { role: kind, x: Math.floor(q.x + l[0] * 3), y: Math.floor(q.y), z: Math.floor(q.z + l[2] * 3), seed: Math.floor(Math.random() * 1e9) }); game.ui.chat(n ? `${n.name} is here.` : 'There is no room here.', '#7f7'); return true; }
-      if (!MOBS[kind]) { game.ui.chat('Unknown creature. Try: ' + Object.keys(MOBS).join(', '), '#f88'); return true; }
+      if (!MOBS[kind]) { game.ui.chat('Unknown creature. Try: ' + Object.keys(MOBS).map(k => k === 'boomcap' ? 'kabloo' : k).join(', '), '#f88'); return true; }
       const p = game.player, d = p.lookDir();
       if (MOBS[kind].giant) {
         const x = p.x - Math.sin(p.yaw) * 30, z = p.z - Math.cos(p.yaw) * 30;
@@ -339,7 +342,7 @@ export function installExtensions(game) {
     }
     if (name === 'killall') {
       let n = 0;
-      for (const e of game.entities.list) if (e.type === 'mob' && (args[0] ? e.kind === args[0] : e.def.type === 'hostile')) { e.dead = true; n++; }
+      for (const e of game.entities.list) if (e.type === 'mob' && (args[0] ? e.kind === mobId(args[0]) : e.def.type === 'hostile')) { e.dead = true; n++; }
       game.ui.chat(`Removed ${n} creatures.`, '#9cf');
       return true;
     }
