@@ -230,22 +230,23 @@ img.icon, .slot img { image-rendering: pixelated; }
   background: radial-gradient(ellipse 22% 9% at 50% 4%, rgba(255, 40, 30, 0.85), rgba(255, 40, 30, 0) 100%); }
 
 /* ---------- title screen (Phase 6 redesign) ---------- */
-/* Everything here is measured in --s, about a hundredth of the window's height, so the title and the buttons fill the
-   screen at any size. (--ui-zoom is the scale of the whole HTML layer, which vh and vw would otherwise be multiplied by.) */
-.titleScreen { --vh: calc(1vh / var(--ui-zoom, 1)); --vw: calc(1vw / var(--ui-zoom, 1)); --s: min(var(--vh), 1.05 * var(--vw), 9.5px / var(--ui-zoom, 1)); --bw: calc(90 * var(--s)); }
-.logoCanvas { display: block; width: min(calc(92 * var(--vw)), calc(210 * var(--s))); height: auto; max-height: calc(30 * var(--vh)); object-fit: contain; }
-#logo { margin-top: calc(2.4 * var(--vh)); display: flex; flex-direction: column; align-items: center; }
+/* Everything here is measured in --s, a share (--k) of a hundredth of the window's height, so the title and the buttons
+   keep their proportions at any size. --tz is the player's own UI Scale. (--ui-zoom is the scale of the whole HTML
+   layer, which vh and vw would otherwise be multiplied by.) */
+.titleScreen { --vh: calc(1vh / var(--ui-zoom, 1)); --vw: calc(1vw / var(--ui-zoom, 1)); --k: calc(0.72 * var(--tz, 1)); --s: min(var(--k) * var(--vh), 0.95 * var(--vw), 9.5px * var(--k) / var(--ui-zoom, 1)); --bw: calc(84 * var(--s)); }
+.logoCanvas { display: block; width: min(calc(92 * var(--vw)), calc(176 * var(--s))); height: auto; max-height: calc(30 * var(--vh)); object-fit: contain; }
+#logo { margin-top: calc((1.02 - var(--k, 0.72)) * 38 * var(--vh, 1vh)); display: flex; flex-direction: column; align-items: center; }
 #logo .tagline { margin-top: calc(-0.8 * var(--s)); font: calc(2.7 * var(--s)) var(--font-title); letter-spacing: 0.4em; color: #ffe9a8; text-shadow: 0 2px 0 #4a3410, 0 0 14px rgba(255, 200, 90, 0.55); }
-.titleScreen .mbtns { width: min(var(--bw), calc(94 * var(--vw))); gap: calc(1.7 * var(--s)); margin-top: calc(3 * var(--vh)); }
+.titleScreen .mbtns { width: min(var(--bw), calc(94 * var(--vw))); gap: calc(1.7 * var(--s)); margin-top: calc(3.6 * var(--vh)); }
 .titleScreen .brow { display: flex; gap: calc(1.7 * var(--s)); }
 .titleScreen .brow .btn { flex: 1; }
-.titleScreen .btn { font-size: calc(7 * var(--s)); line-height: 1; padding: calc(2 * var(--s)) calc(1 * var(--s)); }
-.titleScreen .btn.ghost { font-size: calc(5.8 * var(--s)); }
+.titleScreen .btn { font-size: calc(6.2 * var(--s)); line-height: 1; padding: calc(2 * var(--s)) calc(1 * var(--s)); }
+.titleScreen .btn.ghost { font-size: calc(5.2 * var(--s)); }
 .btn { border-radius: 3px; transition: transform 0.08s, box-shadow 0.12s, background 0.12s; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
 .btn.big { font-size: 30px; padding: 12px 16px; letter-spacing: 1px; }
-.titleScreen .btn.big { font-size: calc(9.4 * var(--s)); padding: calc(2.3 * var(--s)); }
+.titleScreen .btn.big { font-size: calc(8 * var(--s)); padding: calc(2.1 * var(--s)); }
 .btn.primary { background: linear-gradient(#5aa23a, #3f7d27); box-shadow: inset 2px 2px 0 #9fe07a, inset -2px -3px 0 #2a5418, 0 0 0 2px #000, 0 6px 18px rgba(60, 160, 40, 0.35); color: #fff; }
 .btn.primary:hover { background: linear-gradient(#6cbc48, #4b9330); box-shadow: inset 2px 2px 0 #c0f4a0, inset -2px -3px 0 #2a5418, 0 0 0 2px #000, 0 6px 24px rgba(90, 220, 60, 0.55); color: #ffffc8; }
 .btn .ico { font-size: 0.8em; margin-right: 6px; }
@@ -386,7 +387,7 @@ body.gunHud #captions { bottom: 150px; }
 /* the player beside the title screen and the pause menu */
 .standing { position: absolute; z-index: 1; right: max(14px, calc((50vw - 220px) / 2 - 135px)); bottom: 7vh; width: 270px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 /* on the title screen it takes whatever is left beside the big buttons */
-.titleScreen .standing { --side: calc((100 * var(--vw) - var(--bw)) / 2); --sw: min(calc(var(--side) - 3 * var(--vw)), calc(48 * var(--s))); width: var(--sw); right: calc((var(--side) - var(--sw)) / 2); bottom: calc(6 * var(--vh)); gap: calc(1 * var(--s)); }
+.titleScreen .standing { --side: calc((100 * var(--vw) - var(--bw)) / 2); --sw: min(calc(var(--side) - 3 * var(--vw)), calc(48 * var(--s))); width: var(--sw); right: calc((var(--side) - var(--sw)) / 2); bottom: calc((1.1 - var(--k)) * 37 * var(--vh)); gap: calc(1 * var(--s)); }
 .titleScreen .standing canvas { width: 100%; height: calc(46 * var(--s)); }
 .titleScreen .standName { font-size: calc(4 * var(--s)); }
 .standing canvas { width: 240px; height: min(360px, 56vh); object-fit: contain; cursor: grab; touch-action: none; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45)); }
@@ -427,10 +428,10 @@ body.gunHud #captions { bottom: 150px; }
 .czDrop.small .btns { margin-top: 4px; }
 .standing .btn { font-size: 21px; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 .titleScreen .standing .btn { font-size: min(calc(6 * var(--s)), calc(var(--sw) / 8.4)); }
-/* the windows opened from it grow too (the customizer keeps its own size: its colour strips and picture grid need the room) */
+/* the windows opened from it grow a little too (the customizer keeps its own size: its colour strips and picture grid need the room) */
 #menu .dialog:not(.custom) { zoom: var(--dz, 1); margin-top: calc(5vh / var(--ui-zoom, 1) / var(--dz, 1)); max-height: calc(88vh / var(--ui-zoom, 1) / var(--dz, 1)); box-sizing: border-box; }
-#menu .dialog .btns .btn { font-size: 28px; padding: 9px 14px; }
-#menu .dialog .w .nm { font-size: 26px; }
+#menu .dialog .btns .btn { font-size: 23px; padding: 7px 12px; }
+#menu .dialog .w .nm { font-size: 23px; }
 #coords { position: absolute; left: 10px; top: 8px; font-size: 20px; line-height: 21px; white-space: pre; text-shadow: 1px 1px 0 #000, 0 0 4px rgba(0, 0, 0, 0.6); }
 
 /* ---------- Jacob's journal ---------- */

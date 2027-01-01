@@ -121,12 +121,12 @@ class App {
     const S = this.settings;
     const kH = innerHeight >= 1500 ? 1.5 : innerHeight >= 1080 ? 1.25 : innerHeight < 520 ? 0.75 : innerHeight < 640 ? 0.85 : 1;
     const kW = Math.max(0.5, Math.floor(innerWidth / 780 * 20) / 20);
-    const k = S.uiScale === 'auto' ? Math.min(kH, kW) : +S.uiScale;
+    const auto = Math.min(kH, kW), k = S.uiScale === 'auto' ? auto : +S.uiScale;
     const ui = document.getElementById('ui');
     if (ui.style.zoom !== String(k)) ui.style.zoom = k;
-    const root = document.documentElement.style; root.setProperty('--ui-zoom', k);
-    // menu windows (worlds, settings...) grow with the room there is
-    root.setProperty('--dz', Math.max(1, Math.min(1.35, innerHeight / k / 560, innerWidth / k / 900)).toFixed(3));
+    const root = document.documentElement.style; root.setProperty('--ui-zoom', k); root.setProperty('--tz', Math.max(0.7, Math.min(1.3, k / auto)).toFixed(3));
+    // menu windows (worlds, settings...) grow a little with the room there is
+    root.setProperty('--dz', Math.max(1, Math.min(1.15, innerHeight / k / 680, innerWidth / k / 1000)).toFixed(3));
   }
 
   // Windowed / Borderless Fullscreen / Fullscreen (fullscreen also captures system keys where the browser allows it)
