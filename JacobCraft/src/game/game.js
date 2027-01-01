@@ -97,7 +97,7 @@ export class Game {
       this.spawn = meta.spawn;
     } else {
       p.gamemode = meta.gamemode || 'survival';
-      this.dayTime = 0.27;
+      this.dayTime = 0.295;
       this.spawn = this.findSpawn();
       p.x = this.spawn[0] + 0.5; p.z = this.spawn[2] + 0.5; p.y = this.spawn[1];
       p.yaw = Math.PI * 0.75;
@@ -133,6 +133,7 @@ export class Game {
       const s = this.safeSpot(p.x, p.z);
       if (s) { p.x = s[0] + 0.5; p.y = s[1] + 0.01; p.z = s[2] + 0.5; if (this.isNewWorld) this.spawn = s; }
       else p.y = this.surfaceAt(p.x, p.z) + 0.01;
+      p.yaw = this.openView(p.x, p.y + 1.6, p.z);
     }
     for (const e of this.pendingEntities) this.restoreEntity(e);
     this.pendingEntities = [];
@@ -192,6 +193,23 @@ export class Game {
     }
     void r;
     return [0, 90, 0];
+  }
+
+  // The way to look when a new world begins: out over the land, not into a cliff or a tree trunk, and not at empty sea.
+  openView(x, y, z) {
+    const w = this.world; let best = Math.PI * 0.75, top = -1e9;
+    for (let k = 0; k < 24; k++) {
+      const yaw = k / 24 * Math.PI * 2; let wall = 0, seen = 0, last = y;
+      for (const side of [-0.45, 0, 0.45]) for (const d of [2, 4, 7, 11, 16, 22, 30, 40, 52, 64]) {
+        const a = x - Math.sin(yaw + side) * d, b = z - Math.cos(yaw + side) * d; if (!w.isLoaded(a, b)) break;
+        const h = w.heightAt(a, b), up = (h - y) / d;
+        wall += Math.max(0, up - 0.12) * (side ? 0.5 : 1) * (d < 12 ? 2 : 1);
+        if (d > 10 && h > SEA && up < 0.5) seen += Math.min(1, 0.25 + Math.abs(h - last) * 0.15);
+        last = h;
+      }
+      const score = seen * 0.3 - wall * 1.6; if (score > top) { top = score; best = yaw; }
+    }
+    return best;
   }
 
   // The nearest good place to stand: open ground at the height the land should have here, so no pit, cave mouth, tree top
