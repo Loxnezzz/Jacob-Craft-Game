@@ -185,7 +185,7 @@ export class Dragon extends Mob {
     const [hx, hy, hz] = this.mouth(), glow = COLOURS[this.col].spark;
     for (let i = 0; i < 5; i++) {
       const sp = 20 + Math.random() * 6;
-      g.particles.add({ x: hx, y: hy, z: hz, vx: dir[0] * sp + (Math.random() - 0.5) * 4 + this.vx, vy: dir[1] * sp + (Math.random() - 0.5) * 4, vz: dir[2] * sp + (Math.random() - 0.5) * 4 + this.vz, size: 0.45, size0: 0.45, grow: 2.5, r: glow[0], g: glow[1], b: glow[2], a: 1, a0: 1, fade: true, layer: -1, life: 0.7, drag: 1.2, emis: 6, add: true });
+      g.particles.add({ x: hx, y: hy, z: hz, vx: dir[0] * sp + (Math.random() - 0.5) * 4 + this.vx, vy: dir[1] * sp + (Math.random() - 0.5) * 4, vz: dir[2] * sp + (Math.random() - 0.5) * 4 + this.vz, size: 0.45, size0: 0.45, grow: 2.5, r: glow[0], g: glow[1], b: glow[2], a: 1, a0: 1, fade: true, layer: -4, life: 0.7, drag: 1.2, emis: 2.8 });
     }
     this.breathT -= dt;
     if (this.breathT <= 0) {
@@ -296,7 +296,7 @@ export class Dragon extends Mob {
     const [hx, hy, hz] = this.mouth(), glow = COLOURS[this.col].spark;
     for (let i = 0; i < 4; i++) {
       const sp = 18;
-      g.particles.add({ x: hx, y: hy, z: hz, vx: dir[0] * sp + (Math.random() - 0.5) * 4, vy: dir[1] * sp + (Math.random() - 0.5) * 4, vz: dir[2] * sp + (Math.random() - 0.5) * 4, size: 0.45, size0: 0.45, grow: 2.5, r: glow[0], g: glow[1], b: glow[2], a: 1, a0: 1, fade: true, layer: -1, life: 0.8, drag: 1.2, emis: 6, add: true });
+      g.particles.add({ x: hx, y: hy, z: hz, vx: dir[0] * sp + (Math.random() - 0.5) * 4, vy: dir[1] * sp + (Math.random() - 0.5) * 4, vz: dir[2] * sp + (Math.random() - 0.5) * 4, size: 0.45, size0: 0.45, grow: 2.5, r: glow[0], g: glow[1], b: glow[2], a: 1, a0: 1, fade: true, layer: -4, life: 0.8, drag: 1.2, emis: 2.8 });
     }
     this.breathT -= dt;
     if (this.breathT <= 0) {

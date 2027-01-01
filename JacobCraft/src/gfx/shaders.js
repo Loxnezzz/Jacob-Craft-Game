@@ -93,7 +93,9 @@ vec3 applyFog(vec3 col, vec3 rel, float dist) {
   fc = mix(fc, fl * vec3(0.9, 0.97, 1.06), smoothstep(0.0, -0.5, dir.y) * 0.45); // same haze as the sky below the horizon
   fc *= mix(vec3(1.0), u_fogTint, clamp(f * 1.6, 0.0, 1.0));
   float mu = max(dot(dir, u_sunDir), 0.0);
-  fc += u_sunScatter * (pow(mu, 6.0) * 0.6 + pow(mu, 32.0)) * (1.0 - border * 0.6);
+  // a low sun lights the haze above the skyline, not the hillside that hides it
+  float over = mix(smoothstep(-0.16, 0.03, dir.y), 1.0, smoothstep(0.1, 0.35, u_sunDir.y));
+  fc += u_sunScatter * (pow(mu, 6.0) * 0.6 + pow(mu, 32.0)) * (1.0 - border * 0.6) * over;
   return mix(col, fc, clamp(f, 0.0, 1.0));
 }
 
@@ -652,6 +654,8 @@ void main() {
   }
   c += atmosphere(rdu, u_moonDir, 0.06, 0.6) * vec3(0.8, 0.9, 1.2);
   c += vec3(0.0006, 0.0008, 0.0016);
+  // moonlit air: a night sky is a deep blue that pales towards the horizon, never plain black
+  c += mix(vec3(0.011, 0.020, 0.052), vec3(0.030, 0.050, 0.098), pow(1.0 - rdu.y, 4.0)) * smoothstep(0.02, -0.22, u_sunDir.y);
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(c, u_grayTint * lum * 1.1 + u_grayTint * 0.002, u_overcast);
   c *= u_darken;
@@ -828,7 +832,7 @@ void main() {
     if (r < 1.0) {
       vec3 n = vec3(q, sqrt(1.0 - r * r));
       float crater = vnoise3(vec3(q * 3.0, 1.0)) * 0.6 + vnoise3(vec3(q * 9.0, 2.0)) * 0.4;
-      float phaseL = clamp(dot(n, normalize(vec3(cos(u_moonPhase * 6.2831), 0.0, sin(u_moonPhase * 6.2831) * 0.6 + 0.2))) * 2.0 + 0.4, 0.06, 1.0);
+      float phaseL = clamp(dot(n, normalize(vec3(sin(u_moonPhase * 6.2831), 0.0, 0.1 - cos(u_moonPhase * 6.2831) * 0.8))) * 2.0 + 0.4, 0.06, 1.0);
       col += u_moonColor * (0.65 + 0.35 * crater) * phaseL * smoothstep(1.0, 0.96, r) * horizonMask;
     }
   }
@@ -995,7 +999,8 @@ void main() {
     acc += vis * dens * seg * trans;
     trans *= exp(-dens * seg * 0.5);
   }
-  float shaft = 0.22 + 1.5 * pow(max(mu, 0.0), 6.0) + 2.5 * pow(max(mu, 0.0), 40.0);
+  float over = mix(smoothstep(-0.16, 0.03, rd.y), 1.0, smoothstep(0.1, 0.35, u_lightDir.y)); // (see applyFog)
+  float shaft = 0.22 + (1.5 * pow(max(mu, 0.0), 6.0) + 2.5 * pow(max(mu, 0.0), 40.0)) * over;
   vec3 col = acc * u_lightColor * shaft * 0.3;
   o = vec4(col, 1.0);
 }`;
@@ -1149,7 +1154,7 @@ void main() {
   if (u_nv > 0.0) col = mix(col, vec3(0.22, 1.0, 0.34) * (l * 1.1 + 0.012), u_nv);   // night vision goggles
   vec2 q = v_uv - 0.5;
   col *= 1.0 - dot(q, q) * u_vignette;
-  if (u_hurt > 0.0) col = mix(col, vec3(0.6, 0.0, 0.0), u_hurt * smoothstep(0.2, 0.75, length(q)) * 0.6);
+  if (u_hurt > 0.0) col = mix(col, vec3(0.5, 0.0, 0.0), u_hurt * smoothstep(0.32, 0.9, length(q)) * 0.32);
   col += sunGlare(v_uv);
   col = pow(col, vec3(1.0 / 2.2));
   col += (hash12(gl_FragCoord.xy + fract(u_time) * 100.0) - 0.5) / 255.0;

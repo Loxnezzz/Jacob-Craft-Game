@@ -91,8 +91,8 @@ export function computeSkyLighting(sunDir, moonDir, weather, moonPhase = 0) {
   amb = scale3(amb, 1 / dirs.length * 2.2);
   // night
   const moonBright = 0.5 + 0.5 * Math.cos((moonPhase - 0.5) * Math.PI * 2) * 0.5;
-  const moonCol = scale3([0.42, 0.52, 0.78], 0.32 * moonUp * (0.55 + moonBright * 0.45));
-  const nightAmb = [0.010, 0.014, 0.030];
+  const moonCol = scale3([0.42, 0.52, 0.78], 0.72 * moonUp * (0.55 + moonBright * 0.45));
+  const nightAmb = [0.026, 0.037, 0.070];
   amb = [amb[0] + nightAmb[0], amb[1] + nightAmb[1], amb[2] + nightAmb[2]];
   // overcast desaturates & darkens
   const g = lum(amb);

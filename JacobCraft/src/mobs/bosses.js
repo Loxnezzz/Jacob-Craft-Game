@@ -761,7 +761,7 @@ class Behemoth extends Boss {
       const p = g.player, [fx, fz] = this.forward();
       for (let i = 0; i < 8; i++) {
         const dir = [p.x - this.x, p.y + 1 - (this.y + 5), p.z - this.z], l = Math.hypot(...dir) || 1, sp = 16;
-        g.particles.add({ x: this.x + fx * 4, y: this.y + 5.5, z: this.z + fz * 4, vx: dir[0] / l * sp + (Math.random() - 0.5) * 4, vy: dir[1] / l * sp + (Math.random() - 0.5) * 4, vz: dir[2] / l * sp + (Math.random() - 0.5) * 4, size: 0.4, size0: 0.4, grow: 2, r: 1, g: 0.45, b: 0.1, a: 1, a0: 1, fade: true, layer: -1, life: 0.8, drag: 1, emis: 5, add: true });
+        g.particles.add({ x: this.x + fx * 4, y: this.y + 5.5, z: this.z + fz * 4, vx: dir[0] / l * sp + (Math.random() - 0.5) * 4, vy: dir[1] / l * sp + (Math.random() - 0.5) * 4, vz: dir[2] / l * sp + (Math.random() - 0.5) * 4, size: 0.4, size0: 0.4, grow: 2, r: 1, g: 0.45, b: 0.1, a: 1, a0: 1, fade: true, layer: -4, life: 0.8, drag: 1, emis: 2.8 });
       }
     }
   }
@@ -794,7 +794,7 @@ class Behemoth extends Boss {
             const y = g.mobs.groundAt(x, z);
             warn(g, x, y, z, 1.8, 1.2 + k * 0.08, [1, 0.45, 0.1], () => {
               aoe(g, x, y + 0.5, z, 2.0, 8, b, { up: 11, fire: true });
-              for (let i = 0; i < 20; i++) g.particles.add({ x: x + (Math.random() - 0.5), y, z: z + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 2, vy: 8 + Math.random() * 8, vz: (Math.random() - 0.5) * 2, size: 0.35, size0: 0.35, grow: 1.5, r: 1, g: 0.5, b: 0.12, a: 1, a0: 1, fade: true, layer: -1, life: 0.9, grav: 12, emis: 6, add: true });
+              for (let i = 0; i < 20; i++) g.particles.add({ x: x + (Math.random() - 0.5), y, z: z + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 2, vy: 8 + Math.random() * 8, vz: (Math.random() - 0.5) * 2, size: 0.35, size0: 0.35, grow: 1.5, r: 1, g: 0.5, b: 0.12, a: 1, a0: 1, fade: true, layer: -4, life: 0.9, grav: 12, emis: 2.8 });
               g.particles.smoke(x, y + 1, z, 6, 0.25);
               g.audio.play('explode', { x, y, z });
             });

@@ -683,7 +683,7 @@ export class Game {
     const sunDir = sd.map(v => v / l);
     const moonDir = [-sunDir[0], -sunDir[1], -sunDir[2] * 0.6];
     const ml = Math.hypot(...moonDir); moonDir[0] /= ml; moonDir[1] /= ml; moonDir[2] /= ml;
-    const moonPhase = (this.day % 8) / 8;
+    const moonPhase = ((this.day + 4) % 8) / 8; // the first nights have a full moon
     this.lightTimer -= dt;
     if (!this.lightCache || this.lightTimer <= 0) {
       this.lightTimer = 0.1;

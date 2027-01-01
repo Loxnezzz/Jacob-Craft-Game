@@ -508,7 +508,10 @@ export function installCombat(game) {
     }
     // ---- effects
     const L = g.particles.lightAt(x, y + 1, z);
-    for (let k = 0; k < 14; k++) g.particles.add({ x: x + rnd(-0.6, 0.6), y: y + rnd(-0.4, 0.6), z: z + rnd(-0.6, 0.6), vx: rnd(-3, 3), vy: rnd(-1, 4), vz: rnd(-3, 3), size: rnd(0.8, 1.5), size0: rnd(0.8, 1.5), grow: 1.5, r: 1, g: rnd(0.55, 0.8), b: 0.25, a: 1, a0: 1, fade: true, layer: -1, life: rnd(0.2, 0.4), emis: 7, add: true, drag: 4 });
+    for (let k = 0; k < 22; k++) {
+      const v = norm([rnd(-1, 1), rnd(-0.35, 1), rnd(-1, 1)]), sp = rnd(1.5, 6.5) * power / 4, sz = rnd(0.7, 1.35) * Math.max(0.6, power / 4);
+      g.particles.add({ x: x + v[0] * 0.7, y: y + v[1] * 0.7, z: z + v[2] * 0.7, vx: v[0] * sp, vy: v[1] * sp + 0.8, vz: v[2] * sp, size: sz, size0: sz, grow: 1.3, r: 1, g: rnd(0.38, 0.55), b: 0.1, a: 1, a0: 1, fade: true, layer: -4, life: rnd(0.35, 0.8), emis: 2.6, drag: 3.2 });
+    }
     for (let k = 0; k < 44; k++) {
       const v = norm([rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)]); const sp = rnd(2, 7) * power / 4;
       const dark = rnd(0.12, 0.4);
@@ -517,7 +520,7 @@ export function installCombat(game) {
     }
     for (let k = 0; k < 30; k++) g.particles.add({ x, y, z, vx: rnd(-9, 9), vy: rnd(2, 11), vz: rnd(-9, 9), size: 0.05, r: 1, g: 0.65, b: 0.2, a: 1, a0: 1, fade: true, layer: -2, life: rnd(0.6, 1.4), emis: 6, add: true, grav: 16, drag: 0.6 });
     // a hot core, a shock ring racing along the ground, and tall streamers of sparks
-    for (let k = 0; k < 7; k++) { const sz = rnd(1.4, 2.4) * power / 4; g.particles.add({ x: x + rnd(-0.4, 0.4), y: y + rnd(0, 0.8), z: z + rnd(-0.4, 0.4), vx: rnd(-1, 1), vy: rnd(0.5, 2.5), vz: rnd(-1, 1), size: sz, size0: sz, grow: 1.1, r: 1, g: rnd(0.75, 0.92), b: 0.5, a: 1, a0: 1, fade: true, layer: -1, life: rnd(0.1, 0.22), emis: 11, add: true, drag: 3 }); }
+    for (let k = 0; k < 4; k++) { const sz = rnd(1.5, 2.3) * power / 4; g.particles.add({ x: x + rnd(-0.4, 0.4), y: y + rnd(0, 0.8), z: z + rnd(-0.4, 0.4), vx: rnd(-1, 1), vy: rnd(0.5, 2.5), vz: rnd(-1, 1), size: sz, size0: sz, grow: 1.1, r: 1, g: rnd(0.7, 0.85), b: 0.35, a: 1, a0: 1, fade: true, layer: -4, life: rnd(0.14, 0.26), emis: 6, drag: 3 }); }
     const ringN = Math.round(22 + power * 6);
     for (let k = 0; k < ringN; k++) {
       const a = k / ringN * Math.PI * 2 + rnd(-0.05, 0.05), sp = power * rnd(4.2, 5.4);

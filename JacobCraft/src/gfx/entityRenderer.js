@@ -378,7 +378,7 @@ const PART_VS = HEADER + `
 layout(location=0) in vec2 a_corner;
 layout(location=1) in vec4 i_pos;   // xyz camera-relative, size
 layout(location=2) in vec4 i_col;   // premultiplied-ish rgba (a = opacity, 0 = additive)
-layout(location=3) in vec4 i_tex;   // layer, u0, v0, uvSize (layer < 0 => soft round)
+layout(location=3) in vec4 i_tex;   // layer, u0, v0, uvSize (layer < 0: -1 puff, -2 dot, -3 square, -4 fire; then u0 is a random seed and uvSize 1 marks a big puff)
 layout(location=4) in vec4 i_ext;   // emissive, rotation, light, unused
 uniform mat4 u_viewProj;
 uniform vec3 u_camRight;
@@ -415,6 +415,25 @@ void main() {
     vec3 L = u_lightColor * 0.6 * smoothstep(0.3, 0.9, light) + u_ambUp * light * light + vec3(0.02);
     col *= L + v_ext.x;
     a = 1.0;
+  } else if (v_tex.x < -3.5 || (v_tex.x > -1.5 && v_ext.x <= 0.0 && v_tex.w > 0.5)) {
+    // Fire (-4) and big puffs of smoke are made of chunky pixels that burn away from the edge inwards.
+    // Fire starts yellow in the middle and cools through the colour it was given to a dull red.
+    vec2 g = floor(v_uv * 9.0), q = (g + 0.5) / 9.0 - 0.5;
+    float n = fract(sin(dot(g + floor(v_tex.y * 97.0), vec2(12.9898, 78.233))) * 43758.5453);
+    bool fire = v_tex.x < -3.5;
+    float near = smoothstep(0.6, 2.8, length(v_rel)); // thins out right in front of your eyes
+    float k = v_col.a, heat = 1.0 - length(q) * 2.0 + (n - 0.5) * 0.42;
+    if (fire) {
+      float burn = heat - (1.0 - k) * 0.72;
+      if (burn < 0.06) discard;
+      vec3 c = mix(v_col.rgb * vec3(0.5, 0.16, 0.10), v_col.rgb, smoothstep(0.05, 0.38, burn));
+      c = mix(c, mix(v_col.rgb, vec3(1.0, 0.90, 0.62), 0.75), smoothstep(0.42, 0.85, burn));
+      o = vec4(c * v_ext.x * (0.5 + 0.5 * k), 0.92) * near; // (premultiplied)
+      return;
+    }
+    if (heat < 0.1) discard;
+    col = v_col.rgb * (0.82 + 0.36 * n) * ((u_lightColor * 0.5 + u_ambUp * 1.2) * max(light, 0.08) + vec3(0.02));
+    a = k * smoothstep(0.1, 0.55, heat) * near;
   } else {
     float d = length(v_uv - 0.5) * 2.0;
     float shape = v_tex.x < -2.5 ? 1.0 : v_tex.x < -1.5 ? step(d, 1.0) : smoothstep(1.0, 0.2, d); // -3 square chip, -2 dot, -1 soft puff
@@ -746,7 +765,7 @@ export class EntityRenderer {
       const q = arr[i], o = i * 16;
       d[o] = q.x - cam[0]; d[o + 1] = q.y - cam[1]; d[o + 2] = q.z - cam[2]; d[o + 3] = q.size;
       d[o + 4] = q.r; d[o + 5] = q.g; d[o + 6] = q.b; d[o + 7] = q.a;
-      d[o + 8] = q.layer; d[o + 9] = q.u0 || 0; d[o + 10] = q.v0 || 0; d[o + 11] = q.uvs || 0.2;
+      d[o + 8] = q.layer; d[o + 9] = q.layer < 0 ? q.seed || (q.seed = Math.random()) : q.u0 || 0; d[o + 10] = q.v0 || 0; d[o + 11] = q.layer < 0 ? (q.size0 || q.size) > 0.14 ? 1 : 0 : q.uvs || 0.2;
       d[o + 12] = q.emis || 0; d[o + 13] = q.rot || 0; d[o + 14] = q.light ?? 1; d[o + 15] = q.add ? 1 : 0;
     }
     r.setCommon(p);

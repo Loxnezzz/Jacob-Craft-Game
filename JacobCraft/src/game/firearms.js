@@ -265,7 +265,7 @@ export function installFirearms(game) {
     const dir = r.t > 3 ? [tx / l, ty / l, tz / l] : d;
     game.entities.add(new Rocket(game, p, s[0], s[1], s[2], dir, tool.dmg * (1 + 0.2 * enchLevel(held, 'power'))));
     for (let k = 0; k < 18; k++) P.add({ x: p.x - d[0] * 0.7, y: p.eyeY - d[1] * 0.7 - 0.05, z: p.z - d[2] * 0.7, vx: -d[0] * rnd(2, 8) + rnd(-1, 1), vy: -d[1] * rnd(2, 8) + rnd(0, 1.2), vz: -d[2] * rnd(2, 8) + rnd(-1, 1), size: 0.2, size0: 0.2, grow: 3.4, r: 0.78, g: 0.77, b: 0.74, a: 0.5, a0: 0.5, fade: true, layer: -1, life: rnd(0.8, 1.8), drag: 3, light: P.lightAt(p.x, p.eyeY, p.z) });
-    for (let k = 0; k < 7; k++) P.add({ x: m[0], y: m[1], z: m[2], vx: d[0] * rnd(1, 5) + rnd(-0.8, 0.8), vy: d[1] * 3 + rnd(-0.8, 0.8), vz: d[2] * rnd(1, 5) + rnd(-0.8, 0.8), size: 0.24, size0: 0.24, grow: -0.5, r: 1, g: 0.7, b: 0.3, a: 1, a0: 1, fade: true, layer: -1, life: 0.12, emis: 7, add: true });
+    for (let k = 0; k < 7; k++) P.add({ x: m[0], y: m[1], z: m[2], vx: d[0] * rnd(1, 5) + rnd(-0.8, 0.8), vy: d[1] * 3 + rnd(-0.8, 0.8), vz: d[2] * rnd(1, 5) + rnd(-0.8, 0.8), size: 0.3, size0: 0.3, grow: 0.6, r: 1, g: 0.55, b: 0.15, a: 1, a0: 1, fade: true, layer: -4, life: 0.2, emis: 3 });
     game.audio.play('rocket_launch');
     p.pitch = Math.min(1.5, p.pitch + 0.05); W.rec += 0.035;
     p.knockX -= d[0] * 2.5; p.knockZ -= d[2] * 2.5;

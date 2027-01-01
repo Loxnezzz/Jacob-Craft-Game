@@ -945,7 +945,7 @@ export class Renderer {
     // corners and hurt flash
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
     p = this.pTintL; gl.useProgram(p.program);
-    gl.uniform4f(p.u.u_tint, 0.6, 0, 0, Math.min(1, F.hurt || 0) * 0.7); gl.uniform1f(p.u.u_vignette, (F.vignette ?? 0.5) * 0.8);
+    gl.uniform4f(p.u.u_tint, 0.5, 0, 0, Math.min(1, F.hurt || 0) * 0.4); gl.uniform1f(p.u.u_vignette, (F.vignette ?? 0.5) * 0.8);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.depthMask(true);

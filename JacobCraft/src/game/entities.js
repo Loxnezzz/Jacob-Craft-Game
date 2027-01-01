@@ -287,9 +287,14 @@ export class Particles {
     const l = this.game.world.getLight(Math.floor(x), Math.floor(y), Math.floor(z));
     return Math.max((l >> 4) / 15, (l & 15) / 15 * 0.9);
   }
+  // the light falling on a block: what reaches the air around it (a solid block is dark inside)
+  lightOn(x, y, z) {
+    x += 0.5; y += 0.5; z += 0.5;
+    return Math.max(0.16, this.lightAt(x, y, z), this.lightAt(x, y + 1, z), this.lightAt(x + 1, y, z), this.lightAt(x - 1, y, z), this.lightAt(x, y, z + 1), this.lightAt(x, y, z - 1));
+  }
   blockBreak(x, y, z, id) {
     const layer = BLOCK_FACE_TEX[id * 6 + 0];
-    const light = this.lightAt(x + 0.5, y + 0.5, z + 0.5);
+    const light = this.lightOn(x, y, z);
     const b = BLOCKS[id];
     const tint = b.tint ? [0.55, 0.75, 0.35] : [1, 1, 1];
     for (let i = 0; i < 28; i++) {
@@ -303,7 +308,7 @@ export class Particles {
   }
   blockHit(x, y, z, id, face) {
     const layer = BLOCK_FACE_TEX[id * 6 + 0];
-    const light = this.lightAt(x + 0.5, y + 1, z + 0.5);
+    const light = this.lightOn(x, y, z);
     const n = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][face] || [0, 1, 0];
     for (let i = 0; i < 2; i++) {
       const px = x + 0.5 + n[0] * 0.52 + (n[0] ? 0 : Math.random() - 0.5);

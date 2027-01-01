@@ -47,7 +47,7 @@ vec4 fogAt(vec3 rel) {
   fc = mix(fc, fl * vec3(0.9, 0.97, 1.06), smoothstep(0.0, -0.5, dir.y) * 0.45);
   fc *= mix(vec3(1.0), u_fogTint, clamp(f * 1.6, 0.0, 1.0));
   float mu = max(dot(dir, u_sunDir), 0.0);
-  fc += u_sunScatter * pow(mu, 6.0) * 0.6 * (1.0 - border * 0.6);
+  fc += u_sunScatter * pow(mu, 6.0) * 0.6 * (1.0 - border * 0.6) * mix(smoothstep(-0.16, 0.03, dir.y), 1.0, smoothstep(0.1, 0.35, u_sunDir.y)); // (see applyFog)
   return vec4(fc, clamp(f, 0.0, 1.0));
 }
 `;
