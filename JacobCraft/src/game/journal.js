@@ -130,7 +130,7 @@ export function installJournal(game) {
   };
   const places = (q) => { if (!q) return null; const list = []; q.do.forEach((t, i) => { if (t.place && (q.do.length > 1 || !task(q, i).ok)) list.push(...t.place); }); return list.length ? list : null; };
   // looks for the nearest place a little at a time (rings of squares around the player), so the game never stutters
-  let seek = null, goal2 = null, wayT = 0;
+  let seek = null, goal2 = null, wayT = 0, restT = 0;
   const CELL = 384, RINGS = 14;
   function ring(r) { const o = []; if (!r) return [[0, 0]]; for (let i = -r; i < r; i++) o.push([i, -r], [r, i], [-i, r], [-r, -i]); return o; }
   function search(dt) {
@@ -142,13 +142,15 @@ export function installJournal(game) {
     if (goal2 && goal2.key !== key) goal2 = null;
     if (seek && seek.key !== key) seek = null;
     if (!seek && (!goal2 || (wayT <= 0 && Math.hypot(p.x - goal2.fx, p.z - goal2.fz) > 160))) { seek = { key, list, fx: p.x, fz: p.z, r: 0, cells: ring(0), best: null, bd: 1e9 }; wayT = 6; }
-    if (!seek) return;
+    if (!seek || (restT -= dt) > 0) return;
     for (let n = 0; n < 2 && seek; n++) {
       if (!seek.cells.length) {
         if (seek.bd < (seek.r + 0.5) * CELL || seek.r >= RINGS) { goal2 = Object.assign({ key, fx: seek.fx, fz: seek.fz, none: !seek.best }, seek.best || {}); seek = null; break; }
         seek.cells = ring(++seek.r);
       }
-      const [i, j] = seek.cells.pop();
+      const [i, j] = seek.cells[seek.cells.length - 1];
+      if (!game.planAhead(seek.fx + i * CELL, seek.fz + j * CELL, CELL / 2)) { restT = 0.05; return; }
+      seek.cells.pop();
       for (const s of game.locate(seek.fx + i * CELL, seek.fz + j * CELL, CELL / 2)) {
         if (!seek.list.includes(s.type)) continue;
         const d = Math.hypot(s.x - seek.fx, s.z - seek.fz); if (d < seek.bd) { seek.bd = d; seek.best = s; }
@@ -192,7 +194,7 @@ export function installJournal(game) {
       if (lx !== null && !p.dead) { const d = Math.hypot(p.x - lx, p.z - lz); if (d < 12) J.stats.dist += d; }
       lx = p.x; lz = p.z;
       if ((checkT -= dt) <= 0) { checkT = 1; check(!J.init); }
-      if ((placeT -= dt) <= 0) { placeT = 2.5; if (!p.dead) lookForPlaces(); }
+      if ((placeT -= dt) <= 0) { if (!game.planAhead(p.x, p.z, 64)) placeT = 0.2; else { placeT = 2.5; if (!p.dead) lookForPlaces(); } }
       search(dt);
     }
     if ((noteT -= dt) <= 0) { noteT = 0.1; drawNote(); }

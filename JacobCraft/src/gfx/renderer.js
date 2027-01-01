@@ -66,6 +66,7 @@ export class Renderer {
     this.dyn = 1;            // share of the full resolution being drawn right now (only the light mode changes it)
     this.prog = {};
     this.meshRev = 0;        // goes up whenever a chunk's mesh changes
+    this.seeRev = 0; this.seeSoon = false; // what can be seen has to be worked out again: now, or when it suits
     this.list = [];          // chunks to draw this frame, nearest first
     this.stats = { drawn: 0, shadowDrawn: 0, tris: 0 };
     this.view = mat4.create(); this.proj = mat4.create(); this.viewProj = mat4.create();
@@ -91,6 +92,8 @@ export class Renderer {
   }
 
   get lite() { return !!this.q.lite; }
+  // the programs this graphics level will need, so that they can be built behind the loading screen, one at a time
+  toBuild() { return (this.lite ? ['pChunkL', 'pWaterL', 'pSkyL', 'pTintL', 'pSkyLUT'] : ['pChunk', 'pWater', 'pSky']).concat('pShadow', 'pLine', 'pCrack').map(k => () => this[k]); }
   // Shaders are built the first time something is drawn with them, so a slow computer never waits for the ones its
   // graphics level does not use.
   _initPrograms() {
@@ -233,8 +236,11 @@ export class Renderer {
   resize(force = false) {
     const gl = this.gl;
     const dpr = Math.min(window.devicePixelRatio || 1, this.q.dpr || 2);
-    const cw = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
-    const ch = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
+    if (!this._watch && window.ResizeObserver) { this._watch = new ResizeObserver(() => { this._size = null; }); this._watch.observe(this.canvas); }
+    // the browser says when the canvas changes size; asking every frame would make it lay out the whole page each time
+    const size = (this._watch && !force && this._size) || (this._size = [this.canvas.clientWidth, this.canvas.clientHeight]);
+    const cw = Math.max(1, Math.floor(size[0] * dpr));
+    const ch = Math.max(1, Math.floor(size[1] * dpr));
     if (!force && cw === this.canvas.width && ch === this.canvas.height) return;
     this.canvas.width = cw; this.canvas.height = ch;
     const rs = this.q.renderScale * (this.userScale ?? 1);
@@ -301,8 +307,13 @@ export class Renderer {
     m.opaque = this._uploadBuf(m.opaque, d.opaque, d.opaqueCount);
     m.trans = this._uploadBuf(m.trans, d.trans, d.transCount);
     m.minY = d.minY; m.maxY = d.maxY;
+    const was = m.conn, now = d.conn;
+    let same = !!(was && now); if (same) for (let i = 0; i < now.length; i++) if (was[i] !== now[i]) { same = false; break; }
     m.secO = d.secO; m.dirO = d.dirO; m.secT = d.secT; m.conn = d.conn; m.skyLo = d.skyLo;
-    m.vis = ALL; this.meshRev++;
+    this.meshRev++;
+    // what can be seen through a chunk only matters when its openings changed. A chunk that has just arrived can wait a moment:
+    // until then too much is drawn, never too little.
+    if (!same) { m.vis = ALL; if (was) this.seeRev++; else this.seeSoon = true; }
     gl.bindVertexArray(null);
   }
 
@@ -334,7 +345,7 @@ export class Renderer {
     const m = chunk.mesh;
     if (!m) return;
     for (const o of [m.opaque, m.trans]) if (o) { gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.vbo); }
-    chunk.mesh = null; this.meshRev++;
+    chunk.mesh = null; this.meshRev++; this.seeSoon = true;
   }
 
   // ---------- what can be seen ----------
@@ -343,10 +354,13 @@ export class Renderer {
   // slice or a chunk changes.
   _findVisible(F) {
     const cx = Math.floor(F.camPos[0] / 16), cz = Math.floor(F.camPos[2] / 16), cy = Math.floor(F.camPos[1] / 16);
-    const key = cx + ',' + cy + ',' + cz + ',' + this.meshRev + ',' + F.renderDist;
-    if (key === this._visKey) return;
-    this._visKey = key;
-    const R = F.renderDist + 1, D = 2 * R + 1, grid = new Array(D * D).fill(null);
+    const R = F.renderDist + 1, D = 2 * R + 1, K = this._visAt || (this._visAt = [1e9, 0, 0, 0, 0, 0]);
+    if (this.seeSoon && this.frame - K[5] > 9) { this.seeSoon = false; this.seeRev++; }
+    if (K[0] === cx && K[1] === cy && K[2] === cz && K[3] === this.seeRev && K[4] === R) return;
+    K[0] = cx; K[1] = cy; K[2] = cz; K[3] = this.seeRev; K[4] = R; K[5] = this.frame;
+    if (this._visD !== D) { this._visD = D; this._visGrid = new Array(D * D); this._visDone = new Uint8Array(D * D * NS); this._visQ = new Int32Array(D * D * NS * 6 + 8); }
+    const grid = this._visGrid, done = this._visDone, q = this._visQ; grid.fill(null); done.fill(0);
+    let qn = 0;
     for (const c of F.chunks) {
       if (c.mesh) c.mesh.vis = 0;
       const x = c.cx - cx + R, z = c.cz - cz + R;
@@ -355,10 +369,9 @@ export class Renderer {
     const all = () => { for (const c of F.chunks) if (c.mesh) c.mesh.vis = ALL; };
     if (cy < 0) return all();
     // node: column | slice << 12 | side it was entered by << 16 | directions used so far << 20
-    const done = new Uint8Array(D * D * NS), q = [];
     const DX = [1, -1, 0, 0, 0, 0], DY = [0, 0, 1, -1, 0, 0], DZ = [0, 0, 0, 0, 1, -1], DC = [1, -1, 0, 0, D, -D];
-    if (cy >= NS) { for (let i = 0; i < D * D; i++) q.push(i | (NS - 1) << 12 | 2 << 16 | 8 << 20); } else q.push((R * D + R) | cy << 12 | 7 << 16);
-    for (let h = 0; h < q.length; h++) {
+    if (cy >= NS) { for (let i = 0; i < D * D; i++) q[qn++] = i | (NS - 1) << 12 | 2 << 16 | 8 << 20; } else q[qn++] = (R * D + R) | cy << 12 | 7 << 16;
+    for (let h = 0; h < qn; h++) {
       const n = q[h], ci = n & 4095, s = (n >> 12) & 15, from = (n >> 16) & 15, used = n >> 20, c = grid[ci], m = c && c.mesh;
       if (m) m.vis |= 1 << s;
       const open = from === 7 || !m || !m.conn ? 63 : m.conn[s * 6 + from], x = ci % D, z = (ci / D) | 0;
@@ -369,7 +382,7 @@ export class Renderer {
         const ni = ci + DC[f], di = ni * NS + ns, bit = 1 << (f ^ 1);
         if (done[di] & bit) continue;
         done[di] |= bit;
-        q.push(ni | ns << 12 | (f ^ 1) << 16 | (used | 1 << f) << 20);
+        q[qn++] = ni | ns << 12 | (f ^ 1) << 16 | (used | 1 << f) << 20;
       }
     }
     // standing inside a block (or in a chunk that is still loading): show everything rather than nothing

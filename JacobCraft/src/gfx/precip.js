@@ -116,6 +116,7 @@ export class PrecipRenderer {
   }
 
   _p(name, vs, fs) { const L = this.r.lite, k = name + (L ? '+' : ''); return this.prog[k] || (this.prog[k] = createProgram(this.gl, vs, L ? lite(fs) : fs, k)); }
+  toBuild() { return [() => this.p, () => this.pBolt]; }
   get p() { return this._p('precip', PRECIP_VS, PRECIP_FS); }
   get pBolt() { return this._p('bolt', BOLT_VS, BOLT_FS); }
 

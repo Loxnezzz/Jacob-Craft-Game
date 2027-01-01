@@ -14,15 +14,15 @@ function def(id, o) {
 }
 
 // --------------------------------------------------------------- animals
-def('cow', { name: 'Cow', hp: 10, speed: 1.4, size: [0.9, 1.4], drops: [['raw_beef', 1, 3], ['leather', 0, 2]], sounds: { idle: 'moo', hurt: 'moo', death: 'moo' }, food: ['wheat_item'], sleeps: true, milk: true });
-def('pig', { name: 'Pig', hp: 10, speed: 1.4, size: [0.9, 0.9], drops: [['raw_pork', 1, 3]], sounds: { idle: 'oink', hurt: 'oink', death: 'oink' }, food: ['carrot', 'berries', 'apple'], sleeps: true });
-def('boar', { name: 'Forest Boar', type: 'neutral', hp: 14, speed: 1.6, runSpeed: 3.6, size: [0.9, 0.95], drops: [['raw_pork', 2, 3], ['leather', 0, 1]], sounds: { idle: 'oink', hurt: 'growl', death: 'oink' }, food: ['berries', 'apple', 'mushroom_brown'], attack: { dmg: 4, reach: 1.5, cd: 1.2 }, sleeps: true });
-def('sheep', { name: 'Sheep', hp: 8, speed: 1.4, size: [0.9, 1.3], drops: [['raw_mutton', 1, 2]], sounds: { idle: 'baa', hurt: 'baa', death: 'baa' }, food: ['wheat_item'], sleeps: true, wool: true });
-def('chicken', { name: 'Chicken', hp: 4, speed: 1.3, runSpeed: 2.8, size: [0.4, 0.7], drops: [['raw_chicken', 1, 1], ['feather', 0, 2]], sounds: { idle: 'cluck', hurt: 'cluck', death: 'cluck' }, food: ['seeds', 'wheat_item'], slowFall: true, lays: true });
+def('cow', { name: 'Cow', hp: 10, speed: 1.4, size: [0.9, 1.4], drops: [['raw_beef', 1, 3], ['raw_tbone', 1, 1, 0.5], ['leather', 0, 2]], sounds: { idle: 'moo', hurt: 'moo', death: 'moo' }, food: ['wheat_item'], sleeps: true, milk: true });
+def('pig', { name: 'Pig', hp: 10, speed: 1.4, size: [0.9, 0.9], drops: [['raw_pork', 1, 2], ['raw_ribs', 1, 2, 0.75], ['raw_ham', 1, 1, 0.5]], sounds: { idle: 'oink', hurt: 'oink', death: 'oink' }, food: ['carrot', 'berries', 'apple'], sleeps: true });
+def('boar', { name: 'Forest Boar', type: 'neutral', hp: 14, speed: 1.6, runSpeed: 3.6, size: [0.9, 0.95], drops: [['raw_boar', 1, 3], ['leather', 0, 1]], sounds: { idle: 'oink', hurt: 'growl', death: 'oink' }, food: ['berries', 'apple', 'mushroom_brown'], attack: { dmg: 4, reach: 1.5, cd: 1.2 }, sleeps: true });
+def('sheep', { name: 'Sheep', hp: 8, speed: 1.4, size: [0.9, 1.3], drops: [['raw_mutton', 1, 2], ['raw_lamb_chops', 1, 2, 0.75], ['raw_lamb_leg', 1, 1, 0.4]], sounds: { idle: 'baa', hurt: 'baa', death: 'baa' }, food: ['wheat_item'], sleeps: true, wool: true });
+def('chicken', { name: 'Chicken', hp: 4, speed: 1.3, runSpeed: 2.8, size: [0.4, 0.7], drops: [['raw_chicken', 1, 1], ['raw_wings', 1, 2, 0.5], ['feather', 0, 2]], sounds: { idle: 'cluck', hurt: 'cluck', death: 'cluck' }, food: ['seeds', 'wheat_item'], slowFall: true, lays: true });
 def('horse', { name: 'Horse', hp: 22, speed: 1.8, runSpeed: 4.2, size: [1.3, 1.6], drops: [['leather', 0, 2]], sounds: { idle: 'neigh', hurt: 'neigh', death: 'neigh' }, food: ['apple', 'wheat_item', 'carrot'], rideable: true, gallop: true, tame: { item: null, chance: 0.25 } });
 def('rabbit', { name: 'Rabbit', hp: 3, speed: 2.2, runSpeed: 4.6, size: [0.4, 0.5], drops: [['raw_rabbit', 1, 1], ['leather', 0, 1]], sounds: { idle: 'squeak', hurt: 'squeak', death: 'squeak' }, food: ['carrot', 'flower_sunpetal'], hopper: true, idleSound: 0.02 });
 def('deer', { name: 'Deer', hp: 12, speed: 1.8, runSpeed: 5.0, size: [0.9, 1.6], drops: [['raw_venison', 1, 3], ['leather', 0, 2]], sounds: { idle: 'squeak', hurt: 'squeak', death: 'squeak' }, food: ['apple', 'berries'], skittish: 10, idleSound: 0.02, sleeps: true });
-def('wolf', { name: 'Wolf', type: 'neutral', hp: 12, speed: 1.8, runSpeed: 4.0, size: [0.6, 0.85], drops: [['bone', 0, 1]], sounds: { idle: 'bark', hurt: 'bark', death: 'howl' }, food: ['raw_beef', 'steak', 'raw_pork', 'cooked_pork', 'raw_venison', 'cooked_venison', 'raw_mutton'], attack: { dmg: 4, reach: 1.4, cd: 1 }, tame: { item: 'bone', chance: 0.33 }, pack: true, howls: true });
+def('wolf', { name: 'Wolf', type: 'neutral', hp: 12, speed: 1.8, runSpeed: 4.0, size: [0.6, 0.85], drops: [['bone', 0, 1]], sounds: { idle: 'bark', hurt: 'bark', death: 'howl' }, food: ['raw_beef', 'steak', 'raw_pork', 'cooked_pork', 'raw_venison', 'cooked_venison', 'raw_mutton', 'raw_ribs', 'raw_ham', 'raw_lamb_chops', 'raw_lamb_leg', 'raw_tbone', 'raw_boar'], attack: { dmg: 4, reach: 1.4, cd: 1 }, tame: { item: 'bone', chance: 0.33 }, pack: true, howls: true });
 def('cat', { name: 'Cat', hp: 10, speed: 1.8, runSpeed: 4.0, size: [0.5, 0.65], drops: [['string', 0, 1]], sounds: { idle: 'meow', hurt: 'meow', death: 'meow' }, food: ['raw_fish', 'cooked_fish'], tame: { item: 'raw_fish', chance: 0.33 }, sleeps: true });
 def('arctic_fox', { name: 'Arctic Fox', hp: 10, speed: 1.9, runSpeed: 4.2, size: [0.55, 0.65], drops: [['leather', 0, 1]], sounds: { idle: 'squeak', hurt: 'bark', death: 'squeak' }, food: ['berries', 'raw_chicken'], skittish: 8, sleeps: true });
 def('snow_yak', { name: 'Snow Yak', hp: 24, speed: 1.1, runSpeed: 2.6, size: [1.3, 1.7], drops: [['raw_beef', 2, 4], ['leather', 1, 3], ['wool_white', 0, 2]], sounds: { idle: 'moo', hurt: 'moo', death: 'moo' }, food: ['wheat_item'], scaleSound: 0.7, sleeps: true });
@@ -71,14 +71,14 @@ def('bandit', { name: 'Bandit', type: 'hostile', hp: 20, speed: 2.8, size: [0.6,
 
 // --------------------------------------------------------------- spawn tables [mob, weight, min, max]
 export const ANIMAL_SPAWNS = {
-  [BIOME.PLAINS]: [['cow', 8, 2, 4], ['sheep', 8, 2, 4], ['pig', 6, 2, 3], ['chicken', 6, 2, 4], ['horse', 4, 2, 4], ['rabbit', 3, 1, 3]],
-  [BIOME.FOREST]: [['pig', 3, 2, 3], ['boar', 4, 1, 3], ['deer', 6, 2, 3], ['wolf', 2, 1, 3], ['chicken', 3, 2, 3], ['rabbit', 2, 1, 2]],
-  [BIOME.BIRCH_FOREST]: [['deer', 6, 2, 3], ['rabbit', 4, 1, 3], ['chicken', 3, 2, 3], ['sheep', 3, 2, 3]],
+  [BIOME.PLAINS]: [['cow', 8, 2, 4], ['sheep', 9, 2, 5], ['pig', 9, 2, 4], ['chicken', 6, 2, 4], ['horse', 4, 2, 4], ['rabbit', 3, 1, 3]],
+  [BIOME.FOREST]: [['pig', 5, 2, 4], ['sheep', 2, 2, 3], ['boar', 4, 1, 3], ['deer', 6, 2, 3], ['wolf', 2, 1, 3], ['chicken', 3, 2, 3], ['rabbit', 2, 1, 2]],
+  [BIOME.BIRCH_FOREST]: [['deer', 6, 2, 3], ['rabbit', 4, 1, 3], ['chicken', 3, 2, 3], ['sheep', 4, 2, 4], ['pig', 3, 2, 3]],
   [BIOME.ANCIENT_FOREST]: [['deer', 4, 1, 2], ['boar', 4, 2, 3], ['wolf', 2, 1, 2]],
   [BIOME.CHERRY_GROVE]: [['rabbit', 5, 2, 4], ['deer', 5, 2, 3], ['sheep', 4, 2, 3], ['cat', 2, 1, 2]],
   [BIOME.MAPLE_WOODS]: [['deer', 6, 2, 4], ['boar', 4, 1, 3], ['rabbit', 3, 1, 3], ['wolf', 2, 1, 3]],
   [BIOME.LAVENDER_FIELDS]: [['horse', 5, 2, 5], ['sheep', 6, 2, 4], ['rabbit', 4, 2, 3]],
-  [BIOME.FLOWER_MEADOW]: [['cow', 5, 2, 4], ['rabbit', 6, 2, 4], ['horse', 4, 2, 4], ['chicken', 4, 2, 4]],
+  [BIOME.FLOWER_MEADOW]: [['cow', 5, 2, 4], ['sheep', 5, 2, 4], ['pig', 4, 2, 3], ['rabbit', 6, 2, 4], ['horse', 4, 2, 4], ['chicken', 4, 2, 4]],
   [BIOME.STARLIGHT_GROVE]: [['deer', 4, 1, 3], ['rabbit', 4, 1, 3], ['arctic_fox', 3, 1, 2]],
   [BIOME.MUSHROOM_GLADE]: [['pig', 5, 2, 3], ['frog', 5, 2, 4], ['cow', 3, 1, 3]],
   [BIOME.ICE_SPIKES]: [['arctic_fox', 5, 1, 3], ['penguin', 6, 3, 6], ['snow_yak', 3, 2, 3]],
@@ -90,7 +90,7 @@ export const ANIMAL_SPAWNS = {
   [BIOME.SNOWY_PEAKS]: [['snow_yak', 2, 1, 2]],
   [BIOME.MOUNTAINS]: [['sheep', 6, 2, 4], ['snow_yak', 1, 1, 2]],
   [BIOME.DESERT]: [['rabbit', 3, 1, 2]],
-  [BIOME.SAVANNA]: [['horse', 8, 2, 5], ['cow', 3, 2, 3], ['chicken', 2, 1, 2]],
+  [BIOME.SAVANNA]: [['horse', 8, 2, 5], ['sheep', 2, 2, 3], ['cow', 3, 2, 3], ['chicken', 2, 1, 2]],
   [BIOME.JUNGLE]: [['toucan', 6, 1, 3], ['monkey', 6, 2, 4], ['chicken', 3, 2, 3], ['cat', 2, 1, 1]],
   [BIOME.SWAMP]: [['frog', 8, 2, 5], ['capybara', 4, 2, 3]],
   [BIOME.RIVER]: [['capybara', 2, 1, 2]],

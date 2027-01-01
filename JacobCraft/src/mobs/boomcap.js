@@ -46,17 +46,44 @@ MOBS.boomcap = Object.assign({}, MOBS.shambler, {
   id: 'boomcap', name: 'Kabloo', type: 'hostile', hp: 16, speed: 2.5, runSpeed: 2.5, size: [0.7, 1.7], model: MODELS.boomcap, scale: 1,
   drops: [['gunpowder', 1, 3], ['string', 0, 1]], sounds: { idle: null, hurt: 'squeak', death: 'pop' }, scaleSound: 0.7, idleSound: 0, attack: null, burnsInDay: false, xp: 5, follow: 18, aura: null,
 });
+// The walk. One full waddle covers STRIDE blocks, and a planted foot moves back exactly as fast as the ground does, so the
+// feet grip instead of skating at any speed. The front two take turns; the little one behind shuffles twice as often.
+const STRIDE = 0.86, DUTY = 0.6, REACH = STRIDE * 16 * DUTY, TAU = Math.PI * 2;
+const pace = (u, reach, high) => {                     // -> [how far in front of the hip, how high]
+  const p = u - Math.floor(u);
+  if (p < DUTY) return [reach * (0.5 - p / DUTY), 0];
+  const q = (p - DUTY) / (1 - DUTY), s = q * q * (3 - 2 * q);
+  return [reach * (s * 1.06 - 0.5 - 0.06 * q * q * q), Math.sin(Math.PI * Math.pow(q, 0.85)) * high];
+};
+const plant = (m, P, n, [fwd, up], a) => { const th = Math.asin(Math.min(0.8, Math.max(-0.8, fwd * 0.16 * a))); set(m, P, n, -th - up * 0.07 * a, 0, 0, 0, up * a - 5 * (1 - Math.cos(th)) * (up ? 0.3 : 1), -fwd * 0.2 * a); };
+// a weight on a spring: chases `to`, overshoots and settles
+const spring = (s, to, k, damp, dt) => { s.v += ((to - s.x) * k - s.v * damp) * dt; s.x += s.v * dt; return s.x; };
 ANIMS.puff = (m, P, t) => {
-  const id = m.mid || 0, ph = m.walkPhase * 1.5, a = m.walkAmt, f = Math.min(1, (m.fuse || 0) / FUSE), on = Math.min(1, f * 6);
-  ['footL', 'footR', 'footB'].forEach((n, i) => { const w = Math.sin(ph + i * 2.1); set(m, P, n, -w * 0.5 * a, 0, 0, 0, Math.max(0, Math.cos(ph + i * 2.1)) * 1.3 * a); });
-  const shake = f * Math.sin(t * 48) * 0.05, breathe = Math.sin(t * 1.9 + id) * 0.25;
-  set(m, P, 'body', 0.05 * a, 0, Math.sin(ph) * 0.05 * a + shake, 0, Math.abs(Math.sin(ph)) * 0.5 * a + f * 0.6);
-  // a curious tilt of the head now and then
-  const tilt = Math.max(0, Math.sin(t * 0.5 + id * 1.7) - 0.8) * 0.9 * (1 - on);
-  set(m, P, 'head', m.headPitch * 0.7, m.headYaw * 0.8, tilt - shake * 1.5, 0, breathe * 0.3);
-  set(m, P, 'lid', -f * 0.22, 0, f * Math.sin(t * 31) * 0.07, 0, breathe * 0.25 + f * (3 + Math.abs(Math.sin(t * 26)) * 0.9));
+  const id = m.mid || 0, f = Math.min(1, (m.fuse || 0) / FUSE), on = Math.min(1, f * 6);
+  const a = Math.min(1, m.walkAmt * 2.4) * (1 - on), run = Math.max(0, Math.min(1, m.walkAmt * 2 - 1)) * a, u = m.walkPhase / (2.2 * STRIDE);
+  const high = 1.7 + run * 1.3;
+  plant(m, P, 'footL', pace(u, REACH, high), a); plant(m, P, 'footR', pace(u + 0.5, REACH, high), a); plant(m, P, 'footB', pace(u * 2 + 0.2, REACH / 2, high * 0.6), a);
+
+  // weight: over the foot that is down, lowest just after each footfall, hips turning with the step
+  const over = Math.cos((u - 0.3) * TAU), late = Math.cos((u - 0.42) * TAU), dip = Math.cos((u - 0.07) * 2 * TAU), nod = Math.cos((u - 0.16) * 2 * TAU);
+  const shake = f * Math.sin(t * 48) * 0.05, breathe = Math.sin(t * 1.9 + id) * 0.25 * (1 - a * 0.7), crouch = Math.sin(Math.min(1, f * 5) * Math.PI) * 1.1;
+  set(m, P, 'body', a * (0.05 + run * 0.1 + dip * 0.025), Math.cos(u * TAU) * 0.13 * a, over * 0.115 * a + shake, -over * 0.95 * a, (0.35 - dip * 0.62 - run * 0.35) * a + f * 0.6 - crouch);
+
+  // the head stays level and looks where it is going, a moment behind the body; now and then a curious tilt
+  const tilt = Math.max(0, Math.sin(t * 0.5 + id * 1.7) - 0.8) * 0.9 * (1 - on) * (1 - a);
+  set(m, P, 'head', m.headPitch * 0.7 - a * (0.03 + run * 0.06) + nod * 0.07 * a, m.headYaw * 0.8 - Math.cos((u - 0.05) * TAU) * 0.1 * a, tilt - late * 0.15 * a - shake * 1.5, late * 0.35 * a, breathe * 0.3 - nod * 0.3 * a, -nod * 0.35 * a);
+
+  // lid and fuse are loose: they ride on springs fed by the steps, by turning, and by starting and stopping
+  const S = m._loose || (m._loose = { t, v: m.walkAmt, yaw: m.bodyYaw, lid: { x: 0, v: 0 }, fx: { x: 0, v: 0 }, fz: { x: 0, v: 0 } });
+  const dt = Math.max(0, Math.min(0.05, t - S.t)); S.t = t;
+  if (dt > 0) {
+    const go = Math.max(-6, Math.min(6, (m.walkAmt - S.v) / dt)), turn = Math.atan2(Math.sin(m.bodyYaw - S.yaw), Math.cos(m.bodyYaw - S.yaw)) / dt; S.v = m.walkAmt; S.yaw = m.bodyYaw;
+    for (let i = 0; i < 2; i++) { spring(S.lid, Math.max(0, -dip) * 1.5 * a, 420, 15, dt / 2); spring(S.fx, go * 0.14 + nod * 0.24 * a - run * 0.2, 150, 7, dt / 2); spring(S.fz, -over * 0.34 * a + Math.max(-5, Math.min(5, turn)) * 0.09, 130, 6.5, dt / 2); }
+  }
+  const hop = Math.max(0, Math.min(1.5, S.lid.x));
+  set(m, P, 'lid', -f * 0.22 - hop * 0.05, 0, f * Math.sin(t * 31) * 0.07 + late * hop * 0.06, 0, breathe * 0.25 + hop + f * (3 + Math.abs(Math.sin(t * 26)) * 0.9));
   set(m, P, 'core', 0, 0, 0, 0, f * 2.6);
-  set(m, P, 'fuse', Math.sin(t * 2.2 + id) * 0.07, Math.sin(t * 1.3 + id) * 0.15, Math.sin(ph) * 0.14 * a + shake * 3);
+  set(m, P, 'fuse', Math.sin(t * 2.2 + id) * 0.07 + Math.max(-0.7, Math.min(0.7, S.fx.x)), Math.sin(t * 1.3 + id) * 0.15, Math.max(-0.7, Math.min(0.7, S.fz.x)) + shake * 3);
   set(m, P, 'mad', 0, 0, 0, 0, 0, -1.25 * on); set(m, P, 'crack', 0, 0, 0, 0, 0, -0.75 * on);
   if (!on && ((t * 0.28 + id * 0.37) % 1) < 0.035) set(m, P, 'lids', 0, 0, 0, 0, 0, -1.3);
 };

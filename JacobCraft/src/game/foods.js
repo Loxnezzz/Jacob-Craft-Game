@@ -83,6 +83,30 @@ export const FOODS = [
   ['golden_carrot', 'Golden Carrot', [6, 14], { rare: true, glow: true, always: true, fx: { nightvision: 180 } }],
 ];
 
+// Meat, a few different cuts from every farm animal. Registered after everything else: only ever add to the end.
+export const MEATS = [
+  ['raw_ribs', 'Raw Pork Ribs', [3, 2], { desc: 'From pigs. Cook them!' }],
+  ['bbq_ribs', 'Smoky Ribs', [9, 13], { desc: 'Sticky, smoky and gone in a minute.' }],
+  ['raw_ham', 'Raw Ham', [4, 2], { desc: 'The best part of a pig. Cook it!' }],
+  ['roast_ham', 'Roast Ham', [11, 16], { desc: 'A whole roast ham, glazed and golden.' }],
+  ['raw_lamb_chops', 'Raw Lamb Chops', [3, 2], { desc: 'From sheep. Cook them!' }],
+  ['lamb_chops', 'Lamb Chops', [8, 12]],
+  ['raw_lamb_leg', 'Raw Leg of Lamb', [4, 2], { desc: 'The best part of a sheep. Cook it!' }],
+  ['roast_lamb_leg', 'Roast Leg of Lamb', [11, 16]],
+  ['raw_tbone', 'Raw T-Bone', [4, 2], { desc: 'The best part of a cow. Cook it!' }],
+  ['tbone_steak', 'T-Bone Steak', [11, 16]],
+  ['raw_wings', 'Raw Chicken Wings', [2, 1], { poison: 0.3, desc: 'From chickens. Cook them first!' }],
+  ['crispy_wings', 'Crispy Wings', [6, 7]],
+  ['raw_boar', 'Raw Boar', [3, 2], { desc: 'From forest boars. Cook it!' }],
+  ['boar_roast', 'Boar Roast', [9, 13], { fx: { strength: 30 } }],
+  ['raw_sausage', 'Raw Sausages', [3, 2]],
+  ['sausage', 'Grilled Sausages', [7, 9]],
+  ['ham_sandwich', 'Ham Sandwich', [10, 12]],
+  ['lamb_stew', 'Lamb Stew', [12, 14], { ...BOWL, fx: { regen: 8 } }],
+  ['shepherds_pie', "Shepherd's Pie", [13, 15]],
+  ['bbq_platter', 'Barbecue Platter', [18, 20], { stack: 16, rare: true, fx: { strength: 90 }, desc: 'Ribs, wings, sausages and corn. Bring friends.' }],
+];
+
 // result, how many, ingredients (a pattern when the first entry is an array: rows, then the key)
 export const FOOD_RECIPES = [
   ['sugar', 2, 'reeds'],
@@ -144,10 +168,23 @@ export const FOOD_RECIPES = [
   ['milkshake', 1, 'glass_bottle', 'milk_bucket', 'sugar', 'berries'],
   ['golden_apple', 1, ['GGG', 'GAG', 'GGG'], { G: 'gold_ingot', A: 'apple' }],
   ['golden_carrot', 1, ['.G.', 'GCG', '.G.'], { G: 'gold_ingot', C: 'carrot' }],
+  ['raw_sausage', 3, 'raw_pork', 'raw_pork', 'string'],
+  ['raw_sausage', 3, 'raw_boar', 'raw_boar', 'string'],
+  ['hot_dog', 1, 'bread', 'sausage', 'tomato'],
+  ['bacon', 3, 'roast_ham'],
+  ['ham_sandwich', 2, 'bread', 'roast_ham', 'cheese'],
+  ['lamb_stew', 1, 'lamb_chops', 'potato', 'carrot', 'bowl'],
+  ['shepherds_pie', 1, 'cooked_mutton', 'potato', 'potato', 'carrot'],
+  ['bbq_platter', 1, 'bbq_ribs', 'crispy_wings', 'sausage', 'grilled_corn'],
 ];
 
+// every raw meat and what fire makes of it, in a furnace, on a campfire, or when the animal burned
+export const COOKED_MEAT = {
+  raw_beef: 'steak', raw_pork: 'cooked_pork', raw_mutton: 'cooked_mutton', raw_chicken: 'cooked_chicken', raw_venison: 'cooked_venison', raw_fish: 'cooked_fish', raw_crab: 'cooked_crab', raw_rabbit: 'cooked_rabbit',
+  raw_ribs: 'bbq_ribs', raw_ham: 'roast_ham', raw_lamb_chops: 'lamb_chops', raw_lamb_leg: 'roast_lamb_leg', raw_tbone: 'tbone_steak', raw_wings: 'crispy_wings', raw_boar: 'boar_roast', raw_sausage: 'sausage',
+};
 // a furnace or a campfire turns these into those
-export const FOOD_SMELT = { potato: 'baked_potato', corn: 'grilled_corn', egg: 'fried_egg', raw_rabbit: 'cooked_rabbit', bread: 'toast', marshmallow: 'toasted_marshmallow' };
+export const FOOD_SMELT = { potato: 'baked_potato', corn: 'grilled_corn', egg: 'fried_egg', bread: 'toast', marshmallow: 'toasted_marshmallow' };
 
 // what each kind of tree drops when you clear its leaves
 export const LEAF_FRUIT = { oak: ['apple'], birch: ['orange'], pine: ['pine_nuts'], willow: ['grapes'], elder: ['grapes'], teak: ['banana', 'cocoa_beans', 'cocoa_beans'], palm: ['coconut'], cherry: ['cherries'], maple: ['peach'], star: ['starfruit'] };

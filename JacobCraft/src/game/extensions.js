@@ -32,7 +32,7 @@ import { installEmotes } from './emotes.js';
 import { installRecipeUnlocks } from './recipeUnlock.js';
 import { installDecor } from './decor.js';
 import { rollLoot } from './loot.js';
-import { locateStructures, villagerName } from '../world/structures.js';
+import { locateStructures, planAhead, villagerName } from '../world/structures.js';
 import { RNG } from '../core/noise.js';
 import { WorldGen } from '../world/worldgen.js';
 import { IS_LIQUID } from '../world/blocks.js';
@@ -72,6 +72,7 @@ export function installExtensions(game) {
   };
 
   game.locate = (x, z, r) => game.mainGen ? locateStructures(game.mainGen, x, z, r) : [];
+  game.planAhead = (x, z, r) => !game.mainGen || planAhead(game.mainGen, x, z, r);
   game.locateStructure = (want) => {
     const p = game.player;
     const list = game.locate(p.x, p.z, 3000).filter(s => s.type.replace('_', ' ').includes(want) || s.type.includes(want));

@@ -93,6 +93,7 @@ class App {
     this.backdrop = new Backdrop(); this.backdrop.show(); this.mode = 'menu';
     this.menus.title();
     boot.remove();
+    this.icons.fillIn();
     this.loop();
   }
 

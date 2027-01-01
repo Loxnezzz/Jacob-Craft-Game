@@ -1,7 +1,7 @@
 // Item registry. Block items share ids with blocks (0..250, and from FAR_BLOCKS on); other items start at 256.
 // Only APPEND new items to keep save files valid.
 import { BLOCKS, BLOCK_LIST, B, SHAPE } from '../world/blocks.js';
-import { FOODS, LEAF_FRUIT } from './foods.js';
+import { FOODS, MEATS, LEAF_FRUIT } from './foods.js';
 import { GEAR } from './gearData.js';
 
 export const ITEMS = [];
@@ -80,14 +80,14 @@ item('raw_beef', 'Raw Beef', { art: 'meat', pal: 'raw_red', food: [3, 1.8] });
 item('steak', 'Steak', { art: 'meat', pal: 'cooked', food: [8, 12.8] });
 item('raw_pork', 'Raw Pork', { art: 'chop', pal: 'raw_pink', food: [3, 1.8] });
 item('cooked_pork', 'Cooked Pork', { art: 'chop', pal: 'cooked', food: [8, 12.8] });
-item('raw_mutton', 'Raw Mutton', { art: 'meat', pal: 'raw_red', food: [2, 1.2] });
-item('cooked_mutton', 'Cooked Mutton', { art: 'meat', pal: 'cooked', food: [6, 9.6] });
+item('raw_mutton', 'Raw Mutton', { art: 'raw_mutton', food: [2, 1.2] });
+item('cooked_mutton', 'Cooked Mutton', { art: 'cooked_mutton', food: [6, 9.6] });
 item('raw_chicken', 'Raw Chicken', { art: 'drumstick', pal: 'raw_pink', food: [2, 1.2], poison: 0.3 });
 item('cooked_chicken', 'Cooked Chicken', { art: 'drumstick', pal: 'cooked', food: [6, 7.2] });
 item('raw_fish', 'Raw Fish', { art: 'fish', pal: 'fish_raw', food: [2, 0.4] });
 item('cooked_fish', 'Cooked Fish', { art: 'fish', pal: 'fish_cooked', food: [5, 6] });
-item('raw_venison', 'Raw Venison', { art: 'meat', pal: 'raw_red', food: [3, 1.8] });
-item('cooked_venison', 'Cooked Venison', { art: 'meat', pal: 'cooked', food: [8, 12] });
+item('raw_venison', 'Raw Venison', { art: 'raw_venison', food: [3, 1.8] });
+item('cooked_venison', 'Cooked Venison', { art: 'cooked_venison', food: [8, 12] });
 item('mushroom_stew', 'Mushroom Stew', { art: 'stew', food: [6, 7.2], stack: 1, returns: 'bowl' });
 item('bowl', 'Bowl', { art: 'bowl', fuel: 5 });
 item('bucket', 'Bucket', { art: 'bucket', stack: 16 });
@@ -266,6 +266,9 @@ item('diamond_knife', 'Diamond Knife', { art: 'knife', pal: 'diamond', stack: 1,
 item('gilded_khopesh', 'Gilded Khopesh', { art: 'khopesh', pal: 'gold', stack: 1, rare: true, glow: true, tool: { type: 'sword', dur: 1100, dmg: 9, atkSpeed: 1.7, sand: true }, desc: "Ankhuret's curved blade. Its sand slows whatever it hits." });
 item('scarab_shield', 'Scarab Shield', { art: 'scarab_shield', stack: 1, rare: true, glow: true, shield: { dur: 1300, guard: 1, power: 'sand' }, desc: 'A block bursts into sand that staggers everyone in front of you.' });
 item('husk_crown', "Husk-King's Crown", { art: 'nemes', stack: 1, rare: true, armor: { slot: 0, pts: 3, dur: 600, tough: 1, sight: true }, desc: 'The striped headdress of a buried king. Its wearer sees in the dark.' });
+
+// ---- appended for 1.4 (keep order!) ----
+for (const [name, label, food, extra] of MEATS) item(name, label, { art: name, food, ...extra });
 
 export const NUM_ITEMS = nid;
 export function itemByName(n) { return byName[n]; }

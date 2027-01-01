@@ -1003,6 +1003,13 @@ export function villageAt(gen, x, z) { const s = nearbyStructures(gen, x, z, x, 
 export function villageNear(gen, cx, cz) { return nearbyStructures(gen, cx * 16 - 2, cz * 16 - 2, cx * 16 + 17, cz * 16 + 17).some(s => s.type === 'village'); }
 
 export function landmarksNear(gen, x, z, radius) { return nearbyStructures(gen, x - radius, z - radius, x + radius, z + radius); }
+// Working out what stands in a patch of land takes a moment. This does one patch per call and says true once everything in
+// reach is known, so whoever asks often (the journal) never has to wait for several at once.
+export function planAhead(gen, x, z, radius) {
+  const known = cacheOf(gen).regions, a = Math.floor((x - radius - 64) / REGION), b = Math.floor((x + radius + 64) / REGION), c = Math.floor((z - radius - 64) / REGION), d = Math.floor((z + radius + 64) / REGION);
+  for (let rz = c; rz <= d; rz++) for (let rx = a; rx <= b; rx++) if (!known.has(rx + ',' + rz)) { regionStructures(gen, rx, rz); return false; }
+  return true;
+}
 // For /locate: list structures near a position
 export function locateStructures(gen, x, z, radius) {
   return nearbyStructures(gen, x - radius, z - radius, x + radius, z + radius).filter(s => s.type !== 'den_mouth').map(s => ({ type: s.type, x: s.mouth ? s.mouth[0] : s.x, z: s.mouth ? s.mouth[1] : s.z }));

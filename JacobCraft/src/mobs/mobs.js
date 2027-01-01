@@ -1,4 +1,5 @@
 // Mobs: AI, physics, rendering, interaction, spawning and persistence.
+import { COOKED_MEAT } from '../game/foods.js';
 import { Entity } from '../game/entities.js';
 import { moveEntity, moveWithStep, liquidState } from '../game/physics.js';
 import { mat4 } from '../core/math.js';
@@ -196,7 +197,7 @@ export class Mob extends Entity {
         if (chance !== undefined && Math.random() > chance) continue;
         const n = min + Math.floor(Math.random() * (max - min + 1));
         let id = I[item];
-        if (this.fireT > 0 && ITEMS[id]) { const cooked = { raw_beef: 'steak', raw_pork: 'cooked_pork', raw_mutton: 'cooked_mutton', raw_chicken: 'cooked_chicken', raw_venison: 'cooked_venison', raw_fish: 'cooked_fish', raw_crab: 'cooked_crab', raw_rabbit: 'cooked_rabbit' }[item]; if (cooked) id = I[cooked]; }
+        if (this.fireT > 0 && ITEMS[id]) { const cooked = COOKED_MEAT[item]; if (cooked) id = I[cooked]; }
         if (n > 0 && id !== undefined) { if (this.isBoss && g.dropBossLoot) g.dropBossLoot(this.x, this.y + 0.5, this.z, id, n); else g.entities.dropItem(this.x, this.y + 0.5, this.z, id, n); }
       }
       if (this.kind === 'sheep' && !this.sheared) g.entities.dropItem(this.x, this.y + 0.5, this.z, SHEEP_WOOL[VARIANTS.sheep[this.variant][0]], 1);
@@ -1201,6 +1202,7 @@ export class MobSystem {
     const guests = SPAWNERS.filter((s, i) => due('extra' + i, s.every * (0.8 + Math.random() * 0.4)));
     if (!hostile && !animal && !water && !guests.length) return;
     const around = (p) => {
+      if (animal) this.spawnFarm(p);
       if (p.creative && !g.spawnInCreative) return;
       const mine = g.net ? mobs.filter(e => e.distTo(p.x, p.y, p.z) < 48) : mobs;
       if (hostile && mine.filter(e => e.def.type === 'hostile').length < 8) for (let k = 0; k < 2; k++) this.trySpawnHostile();
@@ -1285,6 +1287,28 @@ export class MobSystem {
     const pick = weighted(table);
     const n = pick[2] + Math.floor(Math.random() * (pick[3] - pick[2] + 1));
     for (let i = 0; i < n; i++) this.spawn(pick[0], x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 3, { persistent: true });
+  }
+
+  // pigs and sheep belong in every patch of grass: if there are none around, a small herd wanders in
+  spawnFarm(p) {
+    const g = this.game, w = g.world;
+    if (!g.isDay) return;
+    const near = { pig: 0, sheep: 0 };
+    for (const e of g.entities.list) if (near[e.kind] !== undefined && !e.dead && e.distTo(p.x, p.y, p.z) < 90) near[e.kind]++;
+    for (const kind of ['pig', 'sheep']) {
+      if (near[kind] > 1) continue;
+      for (let k = 0; k < 6; k++) {
+        const [x, z] = this.randomSpot(18, 46);
+        if (!w.isLoaded(x, z) || (g.net && g.net.nearDist(x, this.groundAt(x, z), z) < 14)) continue;
+        const y = this.groundAt(x, z), id = y > 0 ? w.getBlock(Math.floor(x), y - 1, Math.floor(z)) : 0;
+        if (id !== B.grass && id !== B.snowy_grass && id !== B.forest_floor) continue;
+        for (let i = 0, n = 3 + Math.floor(Math.random() * 2); i < n; i++) {
+          const sx = x + (Math.random() - 0.5) * 5, sz = z + (Math.random() - 0.5) * 5, sy = this.groundAt(sx, sz);
+          if (sy > 0 && Math.abs(sy - y) < 3 && !IS_LIQUID[w.getBlock(Math.floor(sx), sy - 1, Math.floor(sz))]) this.spawn(kind, sx, sy, sz, { persistent: true, baby: i === 3 });
+        }
+        break;
+      }
+    }
   }
 
   trySpawnWater() {

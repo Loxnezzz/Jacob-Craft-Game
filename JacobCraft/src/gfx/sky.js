@@ -138,36 +138,52 @@ function valueNoise3(x, y, z, period, seed) {
   return e + (f - e) * fz;
 }
 
-function worley3(x, y, z, cells, seed) {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  let d1 = 9;
-  for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const cx = ix + dx, cy = iy + dy, cz = iz + dz;
-    const wx = ((cx % cells) + cells) % cells, wy = ((cy % cells) + cells) % cells, wz = ((cz % cells) + cells) % cells;
-    const px = cx + ihash3(wx, wy, wz, seed), py = cy + ihash3(wx, wy, wz, seed + 1), pz = cz + ihash3(wx, wy, wz, seed + 2);
-    const d = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2;
-    if (d < d1) d1 = d;
+// The same two patterns for a whole S x S x S block at once: the random corners and points are worked out once per cell
+// instead of again for every sample, which is most of the work (this runs while the game starts).
+function addValue(out, S, per, seed, amp) {
+  const G = new Float64Array(per * per * per);
+  for (let z = 0, i = 0; z < per; z++) for (let y = 0; y < per; y++) for (let x = 0; x < per; x++) G[i++] = ihash3(x, y, z, seed);
+  const A = new Int32Array(S), C = new Int32Array(S), F = new Float64Array(S);
+  for (let k = 0; k < S; k++) { const v = k / S * per, q = Math.floor(v), f = v - q; A[k] = q % per; C[k] = (q + 1) % per; F[k] = f * f * (3 - 2 * f); }
+  for (let z = 0, i = 0; z < S; z++) for (let y = 0; y < S; y++) {
+    const za = A[z] * per, zb = C[z] * per, r0 = (za + A[y]) * per, r1 = (za + C[y]) * per, r2 = (zb + A[y]) * per, r3 = (zb + C[y]) * per, fy = F[y], fz = F[z];
+    for (let x = 0; x < S; x++) {
+      const xa = A[x], xb = C[x], fx = F[x], a0 = G[r0 + xa], b0 = G[r1 + xa], c0 = G[r2 + xa], d0 = G[r3 + xa];
+      const a = a0 + (G[r0 + xb] - a0) * fx, b = b0 + (G[r1 + xb] - b0) * fx, c = c0 + (G[r2 + xb] - c0) * fx, d = d0 + (G[r3 + xb] - d0) * fx, e = a + (b - a) * fy;
+      out[i++] += (e + (c + (d - c) * fy - e) * fz) * amp;
+    }
   }
-  return Math.sqrt(d1);
+}
+function worleyField(S, cells, seed) {
+  const P = new Float64Array(cells * cells * cells * 3), out = new Float64Array(S * S * S).fill(9);
+  for (let z = 0, i = 0; z < cells; z++) for (let y = 0; y < cells; y++) for (let x = 0; x < cells; x++) { P[i++] = ihash3(x, y, z, seed); P[i++] = ihash3(x, y, z, seed + 1); P[i++] = ihash3(x, y, z, seed + 2); }
+  const at = new Float64Array(S), lo = new Int32Array(cells + 1); // the samples that fall in each cell
+  for (let k = 0; k < S; k++) at[k] = k / S * cells;
+  for (let c = 0, k = 0; c <= cells; c++) { while (k < S && at[k] < c) k++; lo[c] = k; }
+  for (let iz = 0; iz < cells; iz++) for (let iy = 0; iy < cells; iy++) for (let ix = 0; ix < cells; ix++) {
+    for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const cx = ix + dx, cy = iy + dy, cz = iz + dz, q = (((cz + cells) % cells * cells + (cy + cells) % cells) * cells + (cx + cells) % cells) * 3;
+      const px = cx + P[q], py = cy + P[q + 1], pz = cz + P[q + 2];
+      for (let z = lo[iz]; z < lo[iz + 1]; z++) {
+        const qz = (pz - at[z]) ** 2;
+        for (let y = lo[iy]; y < lo[iy + 1]; y++) {
+          const qy = (py - at[y]) ** 2, row = (z * S + y) * S;
+          for (let x = lo[ix]; x < lo[ix + 1]; x++) { const d = (px - at[x]) * (px - at[x]) + qy + qz; if (d < out[row + x]) out[row + x] = d; }
+        }
+      }
+    }
+  }
+  return out;
 }
 
 export function generateNoise3D(S = 64) {
-  const out = new Uint8Array(S * S * S);
-  let i = 0;
-  for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    let f = 0, a = 0.5, per = 4;
-    for (let o = 0; o < 4; o++) {
-      f += valueNoise3(x / S * per, y / S * per, z / S * per, per, 11 + o) * a;
-      a *= 0.5; per *= 2;
-    }
-    f /= 0.9375;
-    const w1 = worley3(x / S * 5, y / S * 5, z / S * 5, 5, 3);
-    const w2 = worley3(x / S * 10, y / S * 10, z / S * 10, 10, 7);
-    const wor = 1 - Math.min(1, (w1 * 0.7 + w2 * 0.3) * 1.05);
-    // perlin-worley blend
-    let v = f * 0.55 + wor * 0.55 - 0.08;
-    v = Math.max(0, Math.min(1, (v - 0.25) * 1.6));
-    out[i++] = Math.round(v * 255);
+  const n = S * S * S, out = new Uint8Array(n), f = new Float64Array(n);
+  for (let o = 0, a = 0.5, per = 4; o < 4; o++, a *= 0.5, per *= 2) addValue(f, S, per, 11 + o, a);
+  const w1 = worleyField(S, 5, 3), w2 = worleyField(S, 10, 7);
+  for (let i = 0; i < n; i++) {
+    const wor = 1 - Math.min(1, (Math.sqrt(w1[i]) * 0.7 + Math.sqrt(w2[i]) * 0.3) * 1.05);
+    const v = Math.max(0, Math.min(1, (f[i] / 0.9375 * 0.55 + wor * 0.55 - 0.08 - 0.25) * 1.6)); // perlin-worley blend
+    out[i] = Math.round(v * 255);
   }
   return out;
 }

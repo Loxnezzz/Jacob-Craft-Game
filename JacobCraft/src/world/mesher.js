@@ -719,27 +719,15 @@ export function buildPadded(get, H = HEIGHT) {
   const pt = new Uint8Array(PA * 9);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const c = get(dx, dz);
-    const xs = dx === -1 ? 15 : 0, xe = dx === 1 ? 0 : 15;
+    const xs = dx === -1 ? 15 : 0, n = dx ? 1 : 16;
     const zs = dz === -1 ? 15 : 0, ze = dz === 1 ? 0 : 15;
-    for (let lz = zs; lz <= ze; lz++) {
-      const pz = lz + dz * 16 + 1;
-      for (let lx = xs; lx <= xe; lx++) {
-        const px = lx + dx * 16 + 1;
-        const pcol = pz * PW + px;
-        if (!c) {
-          for (let y = 0; y < H; y++) pl[y * PA + pcol] = 0xf0;
-          continue;
-        }
-        const ccol = (lz << 4) | lx;
-        const cb = c.blocks, cm = c.meta, cl = c.light;
-        for (let y = 0; y < H; y++) {
-          const si = (y << 8) | ccol, di = y * PA + pcol;
-          pb[di] = cb[si]; pm[di] = cm[si]; pl[di] = cl[si];
-        }
-        const ti = ccol * 9, to = pcol * 9;
-        for (let k = 0; k < 9; k++) pt[to + k] = c.tints[ti + k];
-      }
+    const p0 = (zs + dz * 16 + 1) * PW + xs + dx * 16 + 1;
+    if (!c) { for (let y = 0; y < H; y++) for (let lz = zs, d = y * PA + p0; lz <= ze; lz++, d += PW) for (let k = 0; k < n; k++) pl[d + k] = 0xf0; continue; }
+    const cb = c.blocks, cm = c.meta, cl = c.light, ct = c.tints;
+    for (let y = 0; y < H; y++) for (let lz = zs, d = y * PA + p0; lz <= ze; lz++, d += PW) {
+      for (let k = 0, s = (y << 8) | (lz << 4) | xs; k < n; k++, s++) { const id = cb[s]; if (id) { pb[d + k] = id; pm[d + k] = cm[s]; } pl[d + k] = cl[s]; }
     }
+    for (let lz = zs, d = p0 * 9; lz <= ze; lz++, d += PW * 9) for (let k = 0, s = ((lz << 4) | xs) * 9; k < n * 9; k++) pt[d + k] = ct[s + k];
   }
   return { pb, pm, pl, pt };
 }

@@ -610,6 +610,7 @@ export class EntityRenderer {
 
   // shaders are built the first time they are needed, in the version the chosen graphics level uses
   _p(name, vs, fs) { const L = this.r.lite, k = name + (L ? '+' : ''); return this.prog[k] || (this.prog[k] = createProgram(this.gl, L ? lite(vs) : vs, L ? lite(fs) : fs, k)); }
+  toBuild() { return [() => this.pBox, () => this.pItem, () => this.pPart]; }
   get pBox() { return this._p('box', BOX_VS, BOX_FS); }
   get pItem() { return this._p('item', ITEM_VS, ITEM_FS); }
   get pPart() { return this._p('particle', PART_VS, PART_FS); }

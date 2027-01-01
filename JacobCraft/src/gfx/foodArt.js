@@ -11,6 +11,7 @@ const R = {
   gold: ['#6a4a06', '#b48a12', '#e8bc28', '#f8dc5c', '#fff4b0'], wood: ['#3f2c19', '#5e4128', '#7f5a36', '#a07a48', '#bf9a5e'],
   star: ['#1a3a8a', '#2f6ad0', '#5aa8f8', '#a0dcff', '#f0fcff'], fish: ['#8a4a2a', '#c87848', '#f0a070', '#ffc8a0', '#ffe8d4'],
   teal: ['#0c4c54', '#178c98', '#34c8d2', '#8aeef2', '#e0fdff'],
+  raw: ['#6e1420', '#a82a36', '#d84c54', '#f28284', '#ffc6c2'], game: ['#2c060e', '#54101c', '#7e1e2c', '#a83c48', '#d87e82'], glaze: ['#3c1206', '#74290c', '#ae4c16', '#e07e2c', '#ffbc64'],
 };
 const at = (r, t) => r[Math.max(0, Math.min(4, Math.round(t * 4)))];
 const each = (x0, y0, x1, y1, fn) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) fn(x, y); };
@@ -61,7 +62,69 @@ function cone(s, r, top) {
 const SPRINKLES = ['#5ae8ff', '#ffe468', '#7ac850', '#ffffff', '#a868d0', '#ff7a3a', '#5ae8ff', '#ffe468'];
 const leaf = (s, x, y) => dots(s, R.green[3], [x, y], [x + 1, y - 1], [x + 1, y]);
 
+// ---- meat helpers; `c` is true once it has been cooked ----
+const bone = (s, x0, y0, x1, y1) => { line(s, x0, y0, x1, y1, R.cream[3]); line(s, x0 + 1, y0, x1 + 1, y1, R.cream[1]); dots(s, R.cream[4], [x1, y1], [x1 - 1, y1], [x1, y1 - 1]); dots(s, R.cream[2], [x1 + 1, y1 + 1], [x1 + 2, y1]); };
+function ribs(s, r, c) {
+  for (const x of [2, 5, 8, 11, 14]) { s.set(x, 2, R.cream[4]); s.set(x, 3, R.cream[3]); s.set(x - 1, 2, R.cream[2]); }
+  each(1, 4, 15, 13, (x, y) => { const top = 4 + (x % 3 === 0 ? 1 : 0), bot = 13 - Math.round(Math.abs(x - 7) * 0.22); if (y < top || y > bot) return; const rib = (x + 1) % 3 === 0; s.set(x, y, y === bot ? at(r, 0.1) : rib ? at(r, 0.86 - (y - 4) * 0.04) : at(r, 0.42 - (y - 4) * 0.02)); });
+  if (c) dots(s, R.glaze[4], [4, 6], [7, 5], [10, 7], [13, 6]); else each(1, 12, 13, 12, (x) => x % 2 && s.set(x, 12, '#ffe2dc'));
+}
+function ham(s, r, c) {
+  blob(s, 9, 7.6, 6.4, 5.8, r, c ? 0.04 : 0.08); bone(s, 4, 11, 1, 14);
+  if (c) { each(3, 2, 15, 13, (x, y) => { const e = ((x - 9) / 6.4) ** 2 + ((y - 7.6) / 5.8) ** 2; if (e < 0.86 && ((x + y) % 4 === 0 || (x - y + 20) % 4 === 0)) s.set(x, y, at(r, (x + y) % 4 === 0 && (x - y + 20) % 4 === 0 ? 0 : 0.24)); }); dots(s, r[4], [7, 4], [9, 4], [6, 6]); }
+  else { each(3, 2, 15, 13, (x, y) => { const e = ((x - 9) / 6.4) ** 2 + ((y - 7.6) / 5.8) ** 2; if (e < 1 && e > 0.74) s.set(x, y, '#fff0ea'); }); blob(s, 10.4, 7.4, 1.6, 1.5, R.cream, 0.2); }
+}
+function chops(s, r, c) {
+  line(s, 7, 8, 11, 1, R.cream[4]); line(s, 8, 8, 12, 1, R.cream[2]); line(s, 12, 9, 15, 3, R.cream[4]);
+  for (const [x, y, k] of [[5, 10.4, 4.3], [11.6, 11.8, 3.4]]) { blob(s, x, y, k, k * 0.92, c ? r : R.cream, c ? -0.12 : 0.25); blob(s, x - 0.2, y + 0.1, k * 0.72, k * 0.66, r, c ? 0.14 : 0.04); }
+  if (c) dots(s, r[0], [3, 9], [4, 10], [5, 11], [6, 9], [7, 10], [10, 11], [11, 12], [12, 11]);
+}
+function leg(s, r, c) {
+  bone(s, 4, 11, 1, 14);
+  each(2, 0, 15, 13, (x, y) => { const u = (x - 11) * -0.707 + (y - 4.4) * 0.707, v = (x - 11) * 0.707 + (y - 4.4) * 0.707; if (u < -5 || u > 9.6) return; const w = 4.9 * Math.sqrt(Math.max(0, 1 - Math.max(0, -u / 5) ** 2)) * (1 - Math.max(0, u) * 0.082); if (Math.abs(v) <= w) s.set(x, y, Math.abs(v) > w - 0.9 && !c ? '#ffe9e2' : at(r, 0.58 - v * 0.07 - u * 0.012)); });
+  if (c) { dots(s, r[0], [8, 3], [9, 5], [11, 6], [7, 7], [10, 8]); dots(s, R.green[3], [10, 3], [8, 6], [12, 5], [6, 9]); dots(s, r[4], [9, 2], [10, 2]); }
+}
+function tbone(s, r, c) {
+  each(1, 1, 14, 14, (x, y) => { const e = ((x - 7.5) / 6.9) ** 2 + ((y - (y < 7 ? 6.4 : 6.8)) / (y < 7 ? 5 : 7.6 - Math.abs(x - 6.5) * 0.35)) ** 2; if (e < 1) s.set(x, y, e > 0.72 ? (c ? r[1] : '#fff0ea') : at(r, 0.6 - (x - 6) * 0.03 - (y - 6) * 0.03)); });
+  each(4, 3, 11, 4, (x, y) => s.set(x, y, R.cream[y === 3 ? 4 : 2])); each(7, 5, 8, 11, (x, y) => s.set(x, y, R.cream[x === 7 ? 4 : 2]));
+  if (c) for (const [a, b2] of [[2, 8], [3, 11], [10, 7], [10, 10]]) line(s, a, b2, a + 2, b2 - 2, r[0]);
+}
+function wings(s, r, c) {
+  for (const [x, y, d] of [[4.6, 5, 1], [10.4, 10.6, 1]]) { blob(s, x - 1.6, y + 1.4, 2.7, 2.3, r, 0.04); blob(s, x + 1.8 * d, y - 0.6, 2.9, 2.2, r, 0.12); line(s, x + 4, y - 2, x + 5, y - 3, R.cream[3]); s.set(x + 5, y - 3, R.cream[4]); if (c) { s.set(x, y, r[0]); s.set(x + 2, y + 1, r[1]); s.set(x - 2, y + 2, r[0]); s.set(x + 1, y - 2, r[4]); } else s.set(x - 2, y, R.cream[4]); }
+}
+function roast(s, r, c) {
+  blob(s, 7.5, 8.4, 7, 5.2, r, c ? 0.02 : 0.05); each(1, 3, 14, 13, (x, y) => { const e = ((x - 7.5) / 7) ** 2 + ((y - 8.4) / 5.2) ** 2; if (e > 1) return; if (x === 4 || x === 7 || x === 10) s.set(x + (y < 5 || y > 11 ? 0 : (x < 7 ? -1 : x > 7 ? 1 : 0)), y, R.cream[y < 8 ? 3 : 1]); });
+  blob(s, 1.6, 8.4, 1.5, 3, c ? R.meat : R.cream, 0.2); if (c) dots(s, R.green[3], [6, 4], [9, 5], [5, 6]);
+}
+function links(s, r, c) {
+  for (const [x, y] of [[4.5, 4], [11, 7.4], [5, 11.6]]) { blob(s, x, y, 4.2, 2.4, r, 0.06); if (c) for (let i = -2; i <= 2; i += 2) { s.set(x + i, y - 1, r[0]); s.set(x + i - 1, y, r[0]); } else s.set(x - 1, y - 1, r[4]); }
+  dots(s, R.crust[1], [8, 5], [8, 10], [0, 4], [1, 12]);
+}
+function shank(s, r, c) {
+  line(s, 1, 13, 14, 2, R.cream[3]); line(s, 2, 14, 15, 3, R.cream[1]); dots(s, R.cream[4], [0, 13], [1, 14], [1, 12], [14, 1], [15, 2], [13, 1]); dots(s, R.cream[2], [2, 15], [15, 4]);
+  blob(s, 7.4, 8.2, 5, 4.8, r, 0.04); each(2, 3, 13, 13, (x, y) => { const e = ((x - 7.4) / 5) ** 2 + ((y - 8.2) / 4.8) ** 2; if (!c && e < 1 && e > 0.78) s.set(x, y, '#ffe9e2'); }); dots(s, c ? r[0] : r[4], [6, 6], [8, 9], [9, 6], [5, 9]);
+}
+function medallions(s, r, c) {
+  for (const [x, y] of [[9.6, 5.4], [5.6, 10]]) { blob(s, x, y + 1, 5, 3.7, r, -0.3); blob(s, x, y, 5, 3.6, r, 0.05); blob(s, x, y, 2.6, 1.7, c ? R.raw : r, c ? -0.1 : 0.22); }
+  if (c) { dots(s, R.green[3], [3, 4], [4, 3], [5, 4], [4, 5], [3, 6]); dots(s, R.cherry[3], [12, 11], [13, 12], [11, 13]); }
+}
+
 export const FOOD_ART = {
+  // ---- meat, every cut with its own shape ----
+  raw_ribs(s) { ribs(s, R.raw); }, bbq_ribs(s) { ribs(s, R.glaze, true); },
+  raw_ham(s) { ham(s, R.raw); }, roast_ham(s) { ham(s, R.glaze, true); },
+  raw_lamb_chops(s) { chops(s, R.raw); }, lamb_chops(s) { chops(s, R.meat, true); },
+  raw_lamb_leg(s) { leg(s, R.raw); }, roast_lamb_leg(s) { leg(s, R.meat, true); },
+  raw_tbone(s) { tbone(s, R.raw); }, tbone_steak(s) { tbone(s, R.meat, true); },
+  raw_wings(s) { wings(s, R.peach); }, crispy_wings(s) { wings(s, R.glaze, true); },
+  raw_boar(s) { roast(s, R.game); }, boar_roast(s) { roast(s, R.meat, true); },
+  raw_sausage(s) { links(s, R.raw); }, sausage(s) { links(s, R.glaze, true); },
+  raw_mutton(s) { shank(s, R.raw); }, cooked_mutton(s) { shank(s, R.meat, true); },
+  raw_venison(s) { medallions(s, R.game); }, cooked_venison(s) { medallions(s, R.meat, true); },
+  ham_sandwich(s) { each(1, 2, 14, 5, (x, y) => { if (y === 2 && (x < 3 || x > 12)) return; s.set(x, y, y === 2 ? R.crust[1] : at(R.crust, 0.72 - (x - 4) * 0.02)); }); each(0, 6, 15, 6, (x) => s.set(x, 6, x % 3 ? R.green[2] : R.green[3])); each(1, 7, 14, 9, (x, y) => s.set(x, y + (x % 5 === 0 ? 1 : 0), y === 8 ? '#ffd0cc' : R.raw[3])); each(1, 10, 14, 10, (x) => s.set(x, 10, R.cheese[3])); dots(s, R.cheese[2], [4, 11], [9, 11]); each(1, 11, 14, 13, (x, y) => { if (!((x === 4 || x === 9) && y === 11)) s.set(x, y, y === 13 ? R.crust[1] : R.crust[3]); }); },
+  lamb_stew(s) { bowl(s, R.meat, () => { blob(s, 5, 5.6, 1.9, 1.2, R.meat, 0.3); blob(s, 10, 6.2, 2, 1.2, R.spud, 0.3); dots(s, R.orange[2], [7, 5], [8, 7], [3, 6]); dots(s, R.green[3], [6, 7], [11, 5]); line(s, 11, 5, 14, 1, R.cream[4]); }); },
+  shepherds_pie(s) { each(0, 8, 15, 14, (x, y) => { const w = 7.6 - (y - 8) * 0.4; if (Math.abs(x - 7.5) <= w) s.set(x, y, y < 9 ? R.teal[3] : at(R.teal, 0.42 - (x - 7) * 0.02)); }); for (const [x, y] of [[3, 7], [6, 6], [9, 6.4], [12, 7], [4.6, 5], [7.6, 4], [10.6, 5]]) { blob(s, x, y, 2.3, 2, R.cream, 0.1); s.set(x, y - 1, R.crust[3]); s.set(x + 1, y - 1, R.crust[2]); } dots(s, R.meat[2], [2, 8], [5, 8], [10, 8]); dots(s, R.green[2], [6, 3], [9, 5]); },
+  bbq_platter(s) { blob(s, 7.5, 10.4, 7.6, 4.6, R.wood, 0.14); each(1, 2, 9, 9, (x, y) => { if ((x + 1) % 3 === 0 && y < 4) s.set(x, y, R.cream[4]); else if (y >= 4) s.set(x, y, (x + 1) % 3 === 0 ? R.glaze[3] : R.glaze[1]); }); blob(s, 12, 6, 2.4, 2.2, R.glaze, 0.14); s.set(14, 3, R.cream[4]); s.set(13, 4, R.cream[3]); blob(s, 5, 11, 3.6, 1.6, R.glaze, 0); dots(s, R.glaze[0], [3, 11], [5, 11], [7, 11]); each(9, 9, 14, 12, (x, y) => { if (((x - 11.5) / 2.9) ** 2 + ((y - 10.5) / 1.8) ** 2 < 1) s.set(x, y, (x + y) % 2 ? R.yellow[3] : R.yellow[1]); }); dots(s, R.green[3], [8, 10], [9, 12]); },
   // ---- picked and dug up ----
   orange(s) { blob(s, 7.5, 8.5, 5.8, 5.6, R.orange); dots(s, R.orange[1], [5, 9], [9, 7], [8, 11], [11, 9], [6, 12]); s.set(7, 3, R.wood[1]); leaf(s, 8, 3); },
   banana(s) {

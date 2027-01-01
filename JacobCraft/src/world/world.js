@@ -67,6 +67,7 @@ export class World {
     this.wanted = [];
     this.wantTimer = 0;
     this._last = null;
+    this.grid = new Array(4096).fill(null); this.crowded = false; // the same chunks by place, 64 x 64 and repeating: found without building a text key
     // lighting queues
     this.qC = []; this.qI = new Int32Array(1 << 16); this.qL = new Uint8Array(1 << 16);
     // ticks
@@ -87,10 +88,12 @@ export class World {
   getChunk(cx, cz) {
     const l = this._last;
     if (l && l.cx === cx && l.cz === cz) return l;
-    const c = this.chunks.get(chunkKey(cx, cz));
-    if (c) this._last = c;
-    return c;
+    let c = this.grid[(cz & 63) << 6 | (cx & 63)];
+    if (!c || c.cx !== cx || c.cz !== cz) { if (!this.crowded) return undefined; c = this.chunks.get(chunkKey(cx, cz)); if (!c) return undefined; }
+    return this._last = c;
   }
+  // two chunks that want the same place (friends far apart): from then on the slower way is asked too
+  _place(c) { const i = (c.cz & 63) << 6 | (c.cx & 63), o = this.grid[i]; if (o && o !== c) this.crowded = true; this.grid[i] = c; }
   chunkAt(x, z) { return this.getChunk(Math.floor(x / 16), Math.floor(z / 16)); }
   isLoaded(x, z) { return !!this.chunkAt(x, z); }
   getBlock(x, y, z) {
@@ -195,7 +198,7 @@ export class World {
   _unload(c) {
     if (c.modified && this.saver) this.saver.saveChunk(c);
     if (this.events.onUnload) this.events.onUnload(c);
-    this.chunks.delete(c.key);
+    this.chunks.delete(c.key); const g = (c.cz & 63) << 6 | (c.cx & 63); if (this.grid[g] === c) this.grid[g] = null;
     if (this._last === c) this._last = null;
   }
 
@@ -225,7 +228,7 @@ export class World {
     // discard if now far away
     if (!this._keep(d.cx, d.cz)) return;
     const c = new Chunk(d.cx, d.cz, d);
-    this.chunks.set(key, c);
+    this.chunks.set(key, c); this._place(c);
     this._mergeLight(c);
     // neighbours need remesh (border AO/light)
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
@@ -258,8 +261,10 @@ export class World {
     }
     if (!cands.length) return;
     cands.sort((a, b) => a[0] - b[0]);
+    const t0 = performance.now();
     for (let k = 0; k < cands.length && free > 0; k++) {
       const c = cands[k][1];
+      if (k && !c.urgent && performance.now() - t0 > 3) break; // the rest can go with the next frame
       let best = 0;
       for (let i = 1; i < this.meshWorkers.length; i++) if (this.meshLoad[i] < this.meshLoad[best]) best = i;
       if (this.meshLoad[best] >= 2) break;
@@ -426,6 +431,7 @@ export class World {
     const old = c.blocks[i], oldMeta = c.meta[i];
     if (old === id && oldMeta === meta) return false;
     c.blocks[i] = id; c.meta[i] = meta;
+    if (HAS_TICK[id] && c.live !== undefined) c.live |= 1 << (y >> 4);
     c.modified = true; c.editVersion++;
     // heightmap
     const hi = (lz << 4) | lx;
@@ -679,6 +685,7 @@ export class World {
 
   _randomTicks(px, pz) {
     if (!this.randomTickSpeed) return;
+    this._scans = 3; // new chunks looked through per tick
     const R = Math.min(6, this.renderDistance), done = this.anchors && this.anchors.length ? new Set() : null;
     this._randomTicksAt(Math.floor(px / 16), Math.floor(pz / 16), R, done);
     if (done) for (const a of this.anchors) this._randomTicksAt(Math.floor(a.x / 16), Math.floor(a.z / 16), Math.min(R, this.anchorR), done);
@@ -688,13 +695,14 @@ export class World {
       const c = this.getChunk(pcx + dx, pcz + dz);
       if (!c) continue;
       if (done) { if (done.has(c)) continue; done.add(c); }
+      if (c.live === undefined) { if (this._scans-- <= 0) continue; c.live = liveSlices(c.blocks); }
       for (let s = 0; s < HEIGHT / 16; s++) {
+        if (!(c.live & (1 << s))) continue;
         for (let k = 0; k < this.randomTickSpeed; k++) {
           const r = (Math.random() * 4096) | 0;
           const i = (s << 12) | r;
           const id = c.blocks[i];
-          if (!id) continue;
-          if (RANDOM_TICK[id]) RANDOM_TICK[id](this, c.cx * 16 + (i & 15), i >> 8, c.cz * 16 + ((i >> 4) & 15), c, i);
+          if (HAS_TICK[id]) RANDOM_TICK[id](this, c.cx * 16 + (i & 15), i >> 8, c.cz * 16 + ((i >> 4) & 15), c, i);
         }
       }
     }
@@ -777,4 +785,12 @@ RANDOM_TICK[B.farmland] = (w, x, y, z) => {
 RANDOM_TICK[B.fire] = (w, x, y, z) => {
   if (Math.random() < 0.3) w.setBlock(x, y, z, 0, 0);
 };
+// which blocks do something by themselves now and then, and which slices of a chunk hold any: stone and air are never asked
+const HAS_TICK = new Uint8Array(BLOCKS.length);
+RANDOM_TICK.forEach((f, id) => { if (f) HAS_TICK[id] = 1; });
+function liveSlices(b) {
+  let m = 0;
+  for (let s = 0; s < HEIGHT / 16; s++) for (let i = s << 12, e = i + 4096; i < e; i++) if (HAS_TICK[b[i]]) { m |= 1 << s; break; }
+  return m;
+}
 export { RANDOM_TICK };

@@ -17,7 +17,7 @@ export class IconFactory {
   constructor(texData) {
     this.alb = texData.albedo;
     this.nrm = texData.normal;
-    this.icons = [];        // data URL per item id
+    this.icons = [];        // data URL per item id, filled in by of()
     this.sprites = [];      // 16x16 RGBA per non-block item
     this.faceCache = new Map();
   }
@@ -134,9 +134,20 @@ export class IconFactory {
     return big.toDataURL();
   }
 
+  // The small pictures of things that are not blocks are needed by the renderer straight away. The finished icons for the
+  // inventory take longer: each is made the first time it is shown, or in a quiet moment before that.
   build() {
-    for (const it of ITEMS) {
-      if (!it) continue;
+    for (const it of ITEMS) if (it && !(it.block >= 0)) try { this.sprites[it.id] = drawItemSprite(it); } catch (e) { console.warn('picture failed', it.name, e); }
+    return this;
+  }
+  of(id) { if (this.icons[id] === undefined && ITEMS[id]) { this.icons[id] = ''; this.make(ITEMS[id]); } return this.icons[id] || ''; }
+  // draws the rest while the game has time to spare
+  fillIn() {
+    let at = 0; const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 3 }), 40));
+    const go = (d) => { do { while (at < ITEMS.length && (!ITEMS[at] || this.icons[at] !== undefined)) at++; if (at >= ITEMS.length) return; this.of(ITEMS[at].id); } while (d.timeRemaining() > 3); idle(go); };
+    idle(go);
+  }
+  make(it) {
       try {
         if (it.block >= 0) {
           const b = BLOCKS[it.block];
@@ -153,20 +164,16 @@ export class IconFactory {
             const t = [tint, b.name === 'grass' ? tint : tint, tint];
             let h = 1;
             if (b.shape === SHAPE.SLAB) h = 0.5;
-            if (b.shape === SHAPE.STAIRS) { this.icons[it.id] = this.stairIcon(b, tint); continue; }
+            if (b.shape === SHAPE.STAIRS) { this.icons[it.id] = this.stairIcon(b, tint); return; }
             if (b.shape === SHAPE.SNOW_LAYER) h = 0.25;
             if (b.shape === SHAPE.FARMLAND || b.shape === SHAPE.PATH) h = 0.94;
             this.icons[it.id] = this.cubeIcon(top, left, right, t, h);
           }
         } else {
-          const d = drawItemSprite(it);
-          this.sprites[it.id] = d;
-          this.icons[it.id] = this.spriteIcon(d);
+          this.icons[it.id] = this.spriteIcon(this.sprites[it.id]);
         }
       } catch (e) {
         console.warn('icon failed', it.name, e);
       }
-    }
-    return this;
   }
 }

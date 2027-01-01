@@ -107,10 +107,12 @@ export class Game {
     }
     this.state = 'loading';
     // wait for terrain around player
-    const t0 = performance.now();
+    const t0 = performance.now(), ahead = [this.renderer, this.er, this.precip].flatMap(r => r.toBuild());
     await new Promise((resolve) => {
       const check = () => {
         if (this.world !== w) { resolve(); return; } // left while it was still loading
+        // little jobs that would otherwise make the picture stop for a moment the first time something shows up
+        if (ahead.length) ahead.shift()(); const planned = !this.planAhead || this.planAhead(p.x, p.z, 400);
         w.update(p.x, p.z, 0.016);
         const pcx = Math.floor(p.x / 16), pcz = Math.floor(p.z / 16);
         let need = 0, have = 0;
@@ -120,8 +122,8 @@ export class Game {
           if (c && c.mesh) have++;
         }
         onProgress && onProgress(have / need, w.chunks.size);
-        if (have >= need || performance.now() - t0 > 30000) resolve();
-        else setTimeout(check, 50);
+        if ((have >= need && planned && !ahead.length) || performance.now() - t0 > 30000) resolve();
+        else setTimeout(check, have >= need ? 4 : 30);
       };
       check();
     });

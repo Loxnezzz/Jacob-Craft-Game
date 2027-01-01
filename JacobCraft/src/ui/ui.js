@@ -94,7 +94,7 @@ export class UI {
     addEventListener('keydown', (e) => this.onKey(e));
   }
 
-  icon(id) { return this.icons.icons[id] || ''; }
+  icon(id) { return this.icons.of(id); }
 
   // =================================================================== HUD
   buildHUD() {
