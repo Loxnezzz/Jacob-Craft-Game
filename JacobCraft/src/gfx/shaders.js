@@ -17,6 +17,12 @@ uniform vec3 u_lightColor;
 uniform vec3 u_ambUp;
 uniform vec3 u_ambDown;
 uniform vec3 u_blockColor;
+uniform vec4 u_handLight;  // a torch or lantern in the hand: place relative to the camera, strength
+float handLightAt(vec3 rel, vec3 N) {
+  if (u_handLight.w <= 0.0) return 0.0;
+  vec3 d = u_handLight.xyz - rel; float l = length(d), f = clamp(1.0 - l / 12.0, 0.0, 1.0);
+  return u_handLight.w * f * f * (0.6 + 0.4 * max(dot(N, d / max(l, 1e-3)), 0.0));
+}
 uniform vec3 u_sunScatter;
 uniform float u_time;
 uniform float u_camY;
@@ -203,7 +209,7 @@ void main() {
   vec2 nxy = (ns.rg * 2.0 - 1.0);
   vec3 Nm = v_n == 6 ? vec3(0.0, 1.0, 0.0) : normalize(N * sqrt(max(0.0, 1.0 - dot(nxy, nxy))) + T * nxy.x + Bt * nxy.y);
   float sky = v_light.x / 255.0;
-  float blk = v_light.y / 255.0;
+  float blk = max(v_light.y / 255.0, handLightAt(v_rel, Nm));
   float ao = v_light.z / 3.0;
   ao = mix(0.32, 1.0, ao * ao * 0.4 + ao * 0.6);
   float dist = length(v_rel);

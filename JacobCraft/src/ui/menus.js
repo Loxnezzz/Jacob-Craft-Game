@@ -72,7 +72,17 @@ export function makeLogo(texData, text = 'JACOB CRAFT') {
 }
 
 const WHATS_NEW = [
-  ['Your Journal', 'Press J. A big web of 67 goals tells the story of the five old hearts and shows you what you could do next, with rewards to claim. Go in any order you like, or follow the list. It also draws the creatures you meet, remembers the places you find and has room for your own notes.'],
+  ['Two Games in One', 'Everything from the other Jacob Craft is in here now: its places, bosses, pets, tools and little touches, together in one game.'],
+  ['The Sunken Pyramid', 'A huge tomb under the desert with traps, hidden rooms and Ankhuret, the king who would not sleep. In NEW worlds. Type /locate pyramid to find one.'],
+  ['Champions', 'Rare monsters with crowns and names. They fight hard and drop Wayfinder Shards for the Lair Compass, which leads you to the great beasts.'],
+  ['Nicer Creatures', 'Wolves, foxes, pigs, bats, fish, dolphins, wraiths, scorpions and many more were redrawn. The Mammoth and the Behemoth look much meaner.'],
+  ['Emotes', 'Press B to wave, dance, cheer, clap, point, bow, sit or laugh. Villagers wave back and your friends see it too.'],
+  ['More Creatures', 'Owls, parrots, camels you can ride, goats, dolphins, glowing jellyfish, the white Glimmerstag and more. Watch out for the Boomcap, and for whatever stands at the edge of the light.'],
+  ['New Gear', 'Shotgun, TNT launcher, three knives, the khopesh and the scarab shield.'],
+  ['Home Comforts', 'Rails, colored beds, chimneys with smoke, hearths, signs you can write on, shelves, lanterns and glass panes. A torch in your hand lights the way.'],
+  ['Livelier Villages', 'Cosier houses, neighbours who stop to chat, and a Hearthwarden who keeps them safe.'],
+  ['Easier Crafting', 'The recipe book shows recipes as you find things, with a page for smelting. Drag a stack across slots to share it out.'],
+  ['Your Journal', 'Press J. A big web of 73 goals tells the story of the five old hearts and shows you what you could do next, with rewards to claim. Go in any order you like, or follow the list. It also draws the creatures you meet, remembers the places you find and has room for your own notes.'],
   ['An Ending', 'Free all five great beasts, build the Worldheart Keystone and use it on a Runic Altar. What you get at the end is worth looking after.'],
   ['People to Meet', 'Seventeen characters live in castles, lighthouses, treehouses, airstrips, mineshafts and more. Right click to talk. Ask questions, do jobs for rewards and look at their shops. A yellow ! means they need help. They live in land you have not explored yet.'],
   ['Shields', 'Six of them. The best ones freeze, burn, throw lightning or bounce arrows back. Put one in the shield slot and hold F, or right click with a sword. Block at the last moment and you take no damage at all.'],
@@ -152,14 +162,14 @@ export class Menus {
     btn(row2, 'How to Play', () => this.help(() => this.title()), 'ghost');
     btn(row2, "What's New", () => this.whatsNew(() => this.title()), 'ghost');
     const f = el('div', 'mfoot', m);
-    el('span', '', f, 'Jacob Craft · v1.2 “The Journal Update”');
+    el('span', '', f, 'Jacob Craft · v1.3 “The Big Merge”');
     el('span', '', f, 'An original voxel adventure');
   }
 
   whatsNew(back) {
     const m = this.base(false);
     const d = el('div', 'dialog wide', m);
-    el('h2', '', d, "What's New in 1.2: The Journal Update");
+    el('h2', '', d, "What's New in 1.3: The Big Merge");
     const g = el('div', 'news', d);
     for (const [t, txt] of WHATS_NEW) { const c = el('div', 'item', g); el('b', '', c, t); el('p', '', c, txt); }
     const btns = el('div', 'btns', d);

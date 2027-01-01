@@ -34,7 +34,8 @@ function eliteModel(baseModel, e) {
     const boxes = pt.boxes.map(b => b.p === PAT.glow ? b : Object.assign({}, b, { c: tint(b.c), c2: tint(b.c2) }));
     if (pt.name === headName && pt.boxes.length) {
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = -1e9;
-      for (const b of pt.boxes) { x0 = Math.min(x0, b.o[0]); x1 = Math.max(x1, b.o[0] + b.s[0]); z0 = Math.min(z0, b.o[2]); z1 = Math.max(z1, b.o[2] + b.s[2]); top = Math.max(top, b.o[1] + b.s[1]); }
+      const vol = (b) => b.s[0] * b.s[1] * b.s[2], big = pt.boxes.reduce((a, b) => (vol(b) > vol(a) ? b : a)); // the skull itself: claws and snouts stick out of it
+      for (const b of pt.boxes) { const mx = b.o[0] + b.s[0] / 2, mz = b.o[2] + b.s[2] / 2; if (mx < big.o[0] || mx > big.o[0] + big.s[0] || mz < big.o[2] || mz > big.o[2] + big.s[2]) continue; x0 = Math.min(x0, b.o[0]); x1 = Math.max(x1, b.o[0] + b.s[0]); z0 = Math.min(z0, b.o[2]); z1 = Math.max(z1, b.o[2] + b.s[2]); if (b.s[0] * b.s[2] >= big.s[0] * big.s[2] * 0.35) top = Math.max(top, b.o[1] + b.s[1]); }
       const w = Math.min(7, x1 - x0), d = Math.min(7, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       boxes.push(box([cx - w / 2, top, cz - d / 2], [w, 1, d], e.crown, PAT.metal));
       for (const [sx, sz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) boxes.push(box([cx - w / 2 + sx * (w - 1), top + 1, cz - d / 2 + sz * (d - 1)], [1, 1.6, 1], e.crown, PAT.metal));

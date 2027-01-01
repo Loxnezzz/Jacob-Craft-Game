@@ -45,6 +45,7 @@ const PROGRAMS = {
   pTintL: ['tint light', S.FS_VS, L1.TINT_FS],
 };
 
+const NO_HAND = new Float32Array(4);
 const ONE3 = [1, 1, 1];
 export class Renderer {
   constructor(canvas, quality = 'high') {
@@ -492,6 +493,7 @@ export class Renderer {
       if (u.u_ambUp) gl.uniform3fv(u.u_ambUp, L.ambUp);
       if (u.u_ambDown) gl.uniform3fv(u.u_ambDown, L.ambDown);
       if (u.u_blockColor) gl.uniform3fv(u.u_blockColor, F.blockColor);
+      if (u.u_handLight) gl.uniform4fv(u.u_handLight, F.handLight || NO_HAND);
       if (u.u_sunScatter) gl.uniform3fv(u.u_sunScatter, L.sunScatter);
       if (u.u_time) gl.uniform1f(u.u_time, F.time);
       if (u.u_camY) gl.uniform1f(u.u_camY, cam[1]);

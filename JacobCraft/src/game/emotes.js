@@ -61,7 +61,9 @@ export function emoteStart(game, who, e) {
   if (e.id !== 'wave' && e.id !== 'bow' && e.id !== 'cheer') return;
   // villagers who can see it answer
   for (const v of game.entities.list) {
-    if (!v.isVillager || v._copy || v.dead || v.sleeping || Math.hypot(v.x - who.x, v.z - who.z) > 12 || !v.canSee(who)) continue;
+    if (!v.isVillager || v.dead || v.sleeping || Math.hypot(v.x - who.x, v.z - who.z) > 12 || !v.canSee(who)) continue;
+    if (e.id === 'wave' && who === game.player && game.journal) game.journal.flag('waved');
+    if (v._copy) continue;
     v.waveT = 2 + Math.random() * 0.6; v.waveCD = 30; v.waveTo = who;
   }
 }

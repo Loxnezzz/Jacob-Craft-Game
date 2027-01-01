@@ -66,7 +66,7 @@ const SHEEP_WOOL = { white: B.wool_white, gray: B.wool_gray, black: B.wool_black
 const COLLARED = new Map();
 function collared(m) {
   let c = COLLARED.get(m); if (c) return c;
-  c = Object.assign({}, m, { parts: m.parts.map(p => (p.name !== 'body' ? p : Object.assign({}, p, { boxes: p.boxes.concat([box([-4.75, 2.9, -8.4], [9.5, 1.3, 2.4], '#c82a2a', PAT.cloth), box([-4.75, -3.9, -8.4], [9.5, 0.6, 2.4], '#c82a2a', PAT.cloth), box([-0.6, 1.5, -8.7], [1.2, 1.4, 0.4], '#e8c040', PAT.metal)]) }))) });
+  c = Object.assign({}, m, { parts: m.parts.map(p => (p.name !== 'body' ? p : Object.assign({}, p, { boxes: p.boxes.concat([box([-4.9, -4.1, -7], [9.8, 9.4, 1.5], '#c82a2a', PAT.cloth), box([-3.9, -5, -7], [7.8, 1.2, 1.5], '#c82a2a', PAT.cloth), box([4.8, -0.9, -6.8], [0.4, 1.6, 1.1], '#e8c040', PAT.metal), box([-5.2, -0.9, -6.8], [0.4, 1.6, 1.1], '#e8c040', PAT.metal)]) }))) });
   COLLARED.set(m, c); return c;
 }
 

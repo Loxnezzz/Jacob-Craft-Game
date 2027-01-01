@@ -176,3 +176,14 @@
 - In single player the world waits while the journal is open, and its picture is not drawn again. With friends the world goes on.
 - The story, the creature drawings and the idea of the ending come from the older `Jacob-Craft-update-3` version of the game.
 - The big text at the start of a new world is gone; one chat line names the keys instead.
+
+## Phase 15: update 1.3, "The Big Merge" (2026-12)
+The two versions of the game became one. This one is the base; everything `Jacob-Craft-update-3` had that was missing here was ported or rebuilt.
+- **Worlds**: new worlds are version 3. `world/deep.js` adds the Sunken Pyramid, the Broodmother's den, spawner rooms, rails and dripstone; old worlds (1 and 2) generate exactly as before.
+- **Blocks**: ids can go past 255. Later blocks start at `FAR_BLOCKS` (2048), so every item number from 1.2 stays the same.
+- **Creatures**: `mobs/wildlife.js`, `champions.js`, `guardian.js`, `stalkers.js`, `boomcap.js`, `pets.js`, `pyramid.js`, `deep.js`. The Boomcap replaces the older version's exploding monster with an original one.
+- **Looks**: `mobs/remodel.js` redraws the plainest creatures before anything recolours them. `front()` makes eyes that look ahead. The Behemoth is molten rock under cooled plates (`plated`), the Mammoth hangs with locks of hair.
+- **People and comfort**: emotes (`game/emotes.js`, key B), recipes that unlock as you find things (`game/recipeUnlock.js`, "Show all" in the book), a smelting page, creative tabs, dragging a stack to share it, villagers with errands and chats, waking up beside the bed.
+- **Light**: a torch or lantern in the hand shines (`game.handLight`, `u_handLight` in both renderers).
+- **Story**: `ui/intro.js` paints the opening while the very first world loads; the journal's Story page plays it again. Six more goals.
+- Fewer monsters at once (8), like in the older version. `PROTO` is 4, so friends need the same version.

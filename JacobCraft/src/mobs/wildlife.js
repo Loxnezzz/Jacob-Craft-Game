@@ -168,7 +168,7 @@ MODELS.snow_hare = recolor(MODELS.rabbit, [['#8a6a4a', '#f2f0ec'], ['#a88a6a', '
 MODELS.frostfang = recolor(MODELS.wolf, [['#8c8c8a', '#dfe8ee'], ['#7c7c7a', '#b8ccd8'], ['#d8d6d0', '#f4f8fa'], ['#a8a6a0', '#c8d8e2'], ['#e8b830', '#9ad8ff'], ['#e8e6e0', '#ffffff']], ['#9ad8ff']);
 MODELS.cinder_hound = recolor(MODELS.wolf, [['#8c8c8a', '#2a2422'], ['#7c7c7a', '#1a1614'], ['#d8d6d0', '#3c2620'], ['#a8a6a0', '#4a2c20'], ['#e8b830', '#ffae3a'], ['#e8e6e0', '#ff7a1a'], ['#c89a9a', '#ff6a1a']], ['#ffae3a', '#ff6a1a']);
 for (const pt of MODELS.cinder_hound.parts) { // embers showing through the coat
-  if (pt.name === 'body' || /^shin|^tail/.test(pt.name)) pt.boxes = pt.boxes.map((b, i) => (b.p === PAT.fur && (pt.name !== 'body' || i > 1) ? Object.assign({}, b, { p: PAT.lava, c2: [1, 0.42, 0.08] }) : b));
+  if (pt.name === 'body' || /^shin|^tail/.test(pt.name)) pt.boxes = pt.boxes.map((b, i) => (b.p === PAT.fur && (pt.name !== 'body' || i === 4) ? Object.assign({}, b, { p: PAT.lava, c2: [1, 0.42, 0.08] }) : b));
 }
 MODELS.glimmerstag = recolor(MODELS.deer, [['#9a6a3e', '#ece8e2'], ['#8a5e36', '#dcd6cc'], ['#e8d8b8', '#ffffff'], ['#d8c8a8', '#bfe8ff']], ['#bfe8ff']);
 MODELS.lanternfish = recolor(MODELS.fish, [['#c8a06a', '#2c3552'], ['#a8804a', '#1a2038'], ['#f0e6d0', '#46527a'], ['#d8b040', '#a8f0ff']]);

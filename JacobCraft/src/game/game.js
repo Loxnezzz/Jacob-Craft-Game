@@ -342,6 +342,14 @@ export class Game {
   }
 
   // somewhere to stand right beside a bed
+  // a torch, lantern or other shining thing in the hand lights the way, with a gentle flicker
+  handLight(dt, cam) {
+    const p = this.player, s = p.dead || p.spectator ? null : p.held(), it = s && ITEMS[s.id];
+    const want = !it ? 0 : it.block >= 0 ? LIGHT_EMIT[it.block] / 15 : it.name === 'lava_bucket' ? 0.8 : 0;
+    this.heldLight = (this.heldLight || 0) + (want - (this.heldLight || 0)) * Math.min(1, dt * 9);
+    if (this.heldLight < 0.02) return null;
+    return [p.x + Math.cos(p.yaw) * 0.35 - cam[0], p.eyeY - 0.35 - cam[1], p.z - Math.sin(p.yaw) * 0.35 - cam[2], this.heldLight * (0.94 + Math.sin(this.time * 13) * 0.025 + Math.sin(this.time * 31.7) * 0.02)];
+  }
   bedSide(x, y, z) {
     const w = this.world, isBed = (id) => id && BLOCKS[id].interact === 'bed', halves = [[x, z]], clear = (id) => !id || !BLOCKS[id].solid;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isBed(w.getBlock(x + dx, y, z + dz))) { halves.push([x + dx, z + dz]); break; }
@@ -715,7 +723,7 @@ export class Game {
       camPos, yaw, pitch, fov: this.gear.fov(this.fovCur) * Math.PI / 180, time: this.time, dt,
       renderDist: this.world.renderDistance, chunks: this.world.chunks.values(),
       sunDir, moonDir, moonPhase, light: cave > 0.01 ? Object.assign({}, L, { sunScatter: L.sunScatter.map(v => v * (1 - cave)) }) : L,
-      blockColor: [1.0, 0.62, 0.30],
+      blockColor: [1.0, 0.62, 0.30], handLight: this.handLight(dt, camPos),
       fogDensity: W.fogDensity, fogHeight: this.fogHeightCur || 0.022, fogTint: this.fogTintCur || [1, 1, 1], glare: S.glare === false ? 0 : 1 - W.overcast * 0.85, wetness: W.wetness, flash: W.flash * (S.flashes === false ? 0.15 : 1), wind: W.wind,
       shadowsOn: S.shadows, cloudsOn: S.clouds && cave < 0.9, cloudCoverage: W.cover, cloudDensity: 0.9 + W.storm * 0.6, cloudWind: W.cloudWind,
       overcast: W.overcast, skyDarken: (1 - stormDark) * (1 - cave * 0.985), grayTint: [0.72, 0.76, 0.82],

@@ -23,7 +23,7 @@ import { ItemEntity } from '../game/entities.js';
 import { XPOrb } from '../game/magic.js';
 import { PrimedTNT } from '../game/combat.js';
 
-export const PROTO = 3, MAX_PLAYERS = 8;
+export const PROTO = 4, MAX_PLAYERS = 8;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const keyOf = (x, z) => (x >> 4) + ',' + (z >> 4);
 // sounds a player makes themselves are played without a place; others hear them from where that player stands

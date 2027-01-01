@@ -4,7 +4,7 @@ An original voxel survival sandbox in the spirit of classic block games, rendere
 
 No external assets — every texture, item sprite, creature model and sound is generated procedurally in code.
 
-Current version: **v1.2 "The Journal Update"** (see `DEVLOG.md` for how it grew).
+Current version: **v1.3 "The Big Merge"** (see `DEVLOG.md` for how it grew).
 
 ## Running
 
@@ -35,7 +35,7 @@ One player opens their world from the pause menu (**Play With Friends**), and th
 - **Weather**: clouds, rain, heavy rain, thunderstorms with lightning, snow in cold biomes, fog and dawn valley mist; ground gets wet and reflective.
 - **Life**: farm animals (with coat variants), wildlife, birds, butterflies and fireflies, night monsters, villages in six regional styles with villagers who work, trade and greet you, and wizards who give quests.
 - **Characters**: Jacob and the villagers have jointed arms and legs, hands, layered hair and clothes, and eyes that blink and glance around. Animals have fur, wool and proper faces; villagers take their hats off and sleep in their beds.
-- **Journal** (J): a web of 67 goals in nine chapters with a story, rewards, a list view, drawings of every creature you meet, places you found, and notes. It ends with the Worldheart Keystone and a dragon egg.
+- **Journal** (J): a web of 73 goals in nine chapters with a story, rewards, a list view, drawings of every creature you meet, places you found, and notes. It ends with the Worldheart Keystone and a dragon egg.
 - **People to talk to**: seventeen characters in the landmarks, airstrips and mineshafts, with questions to ask, jobs with rewards and small shops. A yellow `!` floats over anybody who still needs help.
 - **Gear**: glasses and Night Vision Goggles (N) for the helmet slot, binoculars that zoom and measure, and six shields with their own slot and powers (hold F, or right click with a sword).
 - **Food**: dozens of dishes, from pizza and sushi to a cake you put down and share.

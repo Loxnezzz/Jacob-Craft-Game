@@ -284,7 +284,7 @@ void main() {
   vec3 albedo = base;
   vec3 N = normalize(v_wn);
   vec3 V = -v_rel / max(dist, 1e-4);
-  float sky = v_light.x, blk = v_light.y;
+  float sky = v_light.x, blk = max(v_light.y, handLightAt(v_rel, N));
   float rawL = dot(N, u_lightDir), NdotL = max(rawL, 0.0);
   float sh = (u_shadowsOn > 0.5 && NdotL > 0.0) ? shadowAt(v_shadow) : 1.0;
   sh *= smoothstep(0.35, 0.85, sky);
@@ -358,7 +358,7 @@ void main() {
   if (t.a < 0.4) discard;
   vec3 albedo = t.rgb * pow(v_tint.rgb, vec3(2.2));
   vec3 N = normalize(v_nrm);
-  float sky = u_light.x, blk = u_light.y;
+  float sky = u_light.x, blk = max(u_light.y, handLightAt(v_rel, N));
   float NdotL = max(dot(N, u_lightDir), 0.0);
   float sh = u_shadowsOn > 0.5 ? shadowAt(v_shadow) : 1.0;
   sh *= smoothstep(0.35, 0.85, sky);

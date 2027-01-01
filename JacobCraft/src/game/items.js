@@ -349,7 +349,7 @@ export function breakTime(id, toolStack, ctx = {}) {
   const correct = tool && b.tool && (tool.type === b.tool || (b.tool === 'shears' && tool.type === 'sword' && b.name === 'cobweb'));
   if (correct) speed = (tool.speed || 1) * (1 + enchLevel(toolStack, 'efficiency') * 0.35);
   if (tool && tool.type === 'shears' && (b.name.endsWith('_leaves') || b.name === 'cobweb' || b.name.startsWith('wool'))) speed = b.name === 'cobweb' ? 15 : 5;
-  if (tool && tool.type === 'sword' && b.name === 'cobweb') speed = 15;
+  if (tool && (tool.type === 'sword' || tool.type === 'knife') && b.name === 'cobweb') speed = 15;
   const canHarvest = !(b.tier >= 0 && b.tool === 'pickaxe') || (tool && tool.type === 'pickaxe' && tool.level >= b.tier);
   let t = b.hardness * (canHarvest ? 1.5 : 5) / speed;
   if (ctx.underwater) t *= 5;

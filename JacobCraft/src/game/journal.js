@@ -12,7 +12,7 @@ import { openJournal } from '../ui/journal.js';
 
 const STATS = ['mined', 'placed', 'killed', 'deaths', 'dist', 'time', 'jobs', 'perfect'];
 // how close you have to be to have found a place (30 where nothing is said)
-const NEAR = { village: 50, castle: 42, dragon_roost: 44, mammoth_valley: 50, warden_grove: 44, caldera: 52, desert_temple: 36, frost_spire: 44, airstrip: 40, sky_island: 24, dungeon: 16, mineshaft: 26 };
+const NEAR = { village: 50, castle: 42, dragon_roost: 44, mammoth_valley: 50, warden_grove: 44, caldera: 52, desert_temple: 36, frost_spire: 44, airstrip: 40, sky_island: 24, dungeon: 16, mineshaft: 26, pyramid: 34, brood_den: 26 };
 const LAIR = { mammoth_valley: 'woolly_mammoth', warden_grove: 'forest_warden', desert_temple: 'desert_titan', frost_spire: 'frost_wyrm', caldera: 'volcanic_behemoth' };
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const num = (v, hi = 1e9) => (Number.isFinite(v) ? Math.max(0, Math.min(hi, v)) : 0);
@@ -90,7 +90,7 @@ export function installJournal(game) {
     if (game.currentBiomeId !== undefined && BIOMES[game.currentBiomeId]) J.biomes[game.currentBiomeId] = 1;
     for (const e of game.entities.list) {
       if (e.type !== 'mob' || e.dead || !MOBS[e.kind] || J.creatures[e.kind] !== undefined) continue;
-      if (e.distTo(p.x, p.y, p.z) > (e.isBoss ? 60 : 16) || (e.canSee && !e.isBoss && !e.canSee(p))) continue;
+      if (e.distTo(p.x, p.y, p.z) > (e.isBoss ? 60 : e.kind === 'wickwalker' ? 48 : 16) || (e.canSee && !e.isBoss && !e.canSee(p))) continue;
       J.creatures[e.kind] = game.currentBiomeId || 0;
     }
   }
@@ -98,7 +98,7 @@ export function installJournal(game) {
     const p = game.player, floor = game.mobs.groundAt(p.x, p.z), under = floor > 0 && p.y < floor - 6;
     for (const s of game.locate(p.x, p.z, 64)) {
       if (!PLACES[s.type] || Math.hypot(s.x - p.x, s.z - p.z) > (NEAR[s.type] || 30)) continue;
-      if ((s.type === 'mineshaft' || s.type === 'dungeon') && !under) continue;
+      if ((s.type === 'mineshaft' || s.type === 'dungeon' || s.type === 'brood_den') && !under) continue;
       if (s.type === 'sky_island' && p.y < 118) continue;
       const list = J.found[s.type] || (J.found[s.type] = []);
       if (list.some(q => q[0] === s.x && q[1] === s.z) || list.length >= 24) continue;

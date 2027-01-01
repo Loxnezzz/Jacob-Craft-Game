@@ -86,7 +86,7 @@ void main() {
   v_uvl = vec3(a_uv / 32.0, a_layer);
   if (mat == 2) v_uvl.xy += vec2(sin(u_time * 0.35 + absP.z * 0.4) * 0.06, u_time * 0.025);
   vec3 N = faceN(n), T, B; faceTB(n, T, B);
-  float sky = a_light.x / 255.0, blk = a_light.y / 255.0, ao = a_light.z / 3.0;
+  float sky = a_light.x / 255.0, blk = max(a_light.y / 255.0, handLightAt(p, n == 6 ? vec3(0.0, 1.0, 0.0) : N)), ao = a_light.z / 3.0;
   ao = mix(0.32, 1.0, ao * ao * 0.4 + ao * 0.6);
   bool leaf = mat == 5, plant = mat == 6 || n == 6;
   float nl = dot(N, u_lightDir);

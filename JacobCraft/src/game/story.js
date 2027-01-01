@@ -73,6 +73,8 @@ export const GOALS = [
   g('people', 'faces', 7, -3, 'lantern', 'The Keepers', ['talk'], 'The ruler, the witch, the pilot, the sage... Each of them looks after one small piece of the world. Maybe that is how it is still standing.', 'Meet 8 different people in the old places.', [{ count: 'people', n: 8, t: 'People met' }], [['heart_glasses', 1], ['diamond', 3]]),
   g('wizard', 'faces', 5, -3, 'magic_wand', 'The Tower on the Hill', ['trade'], 'The tower has a chimney, but the smoke is purple.', 'Find a wizard\'s tower. The wizard has errands for you.', [{ place: ['wizard_tower'], t: 'Find a wizard\'s tower' }], [['glowdust', 8], ['book', 2]]),
 
+  g('hello', 'faces', 4, -2, 'flower_sunpetal', 'Hello Back', ['village'], 'I waved at a stranger today. The stranger waved back. I thought about it all evening.', 'Stand close to a villager, press B and pick Wave.', [{ flag: 'waved', t: 'Wave at a villager' }], [['cookie', 6], ['emerald', 2]]),
+
   // ---------------------------------------------------------------- travel
   g('boat', 'road', 7, -1, 'oak_boat', 'Set Sail', ['ready'], 'It floats! I did not expect that, and I built it.', 'Craft a boat, put it on the water and hop in.', [{ flag: 'boat', t: 'Sail in a boat' }], [['cooked_fish', 6]]),
   g('horse', 'road', 8, -1, 'saddle', 'Saddle Up', ['ready'], 'It threw me off four times. We are best friends now.', 'Right click a horse and hold on. Try again until it trusts you.', [{ flag: 'horse', t: 'Ride a horse' }], [['saddle', 1], ['hay_bale', 4]]),
@@ -85,6 +87,10 @@ export const GOALS = [
   g('sky', 'road', 11, -4, 'star_log', 'The Island That Forgot to Fall', ['wings'], 'There is a tree up here. And a person. They looked at me as if I was the strange one.', 'Find an island in the sky and get up there: fly, or build stairs if you are very patient.', [{ place: ['sky_island'], t: 'Stand on a sky island' }], [['swift_potion', 3], ['diamond', 4]]),
   g('boom', 'road', 11, -3, 'tnt', 'Rapid Landing', ['wings'], 'The good news: I found the ground. The bad news: so did the plane.', 'Fly a plane into something at full speed. Eat well first, or jump out at the last moment (hold Shift).', [{ flag: 'crash', t: 'Crash a plane' }], [['plane_engine', 1], ['propeller', 1]]),
 
+  g('pyramid', 'road', 9, -5, 'sandstone_plate', 'The Sunken Pyramid', ['ruins'], 'The sand has swallowed all but the tip. The door is open. I have learned what open doors mean.', 'Find a sunken pyramid in the desert. Look at the floor before you step on it: some stones click.', [{ place: ['pyramid'], t: 'Find a sunken pyramid' }], [['torch', 16], ['emerald', 5]]),
+  g('king', 'road', 10, -5, 'husk_crown', 'The King Who Would Not Sleep', ['pyramid'], 'He has been waiting for a visitor for three thousand years. He has had time to get good at this.', 'Ankhuret rests in the tomb at the bottom. When he spreads his sand, keep moving, and send his scarabs home first.', [{ kill: ['husk_king'], n: 1, t: 'Beat Ankhuret' }], [['diamond', 4], ['golden_apple', 2]]),
+  g('shard', 'road', 7, -2, 'lair_compass', 'The Needle That Dreams', ['boat'], 'It does not point north. It points at the thing I am most afraid of. Very useful.', 'Champions drop Wayfinder Shards. Craft a Lair Compass and hold it to be led to a great beast.', [{ item: 'lair_compass' }], [['golden_apple', 1], ['arrow', 32]]),
+
   // ---------------------------------------------------------------- underground
   g('deep', 'below', 5, 1, 'ladder', 'Going Down', ['iron'], 'The deeper I dig, the quieter it gets. Then it stops being quiet.', 'Dig or climb down until you are below height 30. Bring torches.', [{ flag: 'deep', t: 'Go below height 30' }], [['torch', 16], ['ladder', 8]]),
   g('gold', 'below', 4, 1, 'gold_ingot', 'Yellow Fever', ['deep'], 'It is too soft for tools and too heavy to carry. I want all of it.', 'Mine Gold Ore with an iron pickaxe and smelt it.', [{ item: 'gold_ingot', n: 4 }], [['gold_ingot', 4]]),
@@ -95,6 +101,9 @@ export const GOALS = [
   g('mountains', 'below', 2, 2, 'iron_pickaxe', 'Moving Mountains', ['mineshaft'], 'There used to be a hill here. I needed it for something.', 'Mine 1000 blocks.', [{ stat: 'mined', n: 1000, t: 'Blocks mined' }], [['tnt', 8], ['emerald', 5]]),
   g('stones', 'below', 6, 2, 'sunstone_shard', 'Winter, Summer, Fire', ['diamond'], 'One is cold, one is warm and one bites. The old page has a drawing of all three.', 'Find Frostite in cold lands, Sunstone in the desert and Emberite in volcanic land.', [{ item: 'frostite_shard', n: 2 }, { item: 'sunstone_shard', n: 2 }, { item: 'emberite_ingot', n: 2 }], [['diamond', 3], ['glowdust', 6]]),
   g('shiny', 'below', 5, 3, 'diamond_chestplate', 'Dressed to Impress', ['diamond'], 'A bear tried to bite me today. It looked surprised.', 'Collect a full set of diamond, emerald or emberite armor.', [{ sets: [ARMOR('diamond'), ARMOR('emerald'), ARMOR('emberite')], n: 4, t: 'Pieces of one set' }], [['runic_tome', 1], ['golden_apple', 2]]),
+
+  g('crowns', 'below', 6, 3, 'wayfinder_shard', 'Somebody Put a Crown on It', ['stones'], 'It was a monster like all the others, but bigger, and it had a name, and it knew it.', 'Champions are rare, crowned monsters that turn up at night and in caves. Beat one of them.', [{ kill: ['grave_lord', 'broodmother', 'mire_matriarch', 'sandstalker_alpha', 'wraith_queen', 'cinder_tyrant'], n: 1, t: 'Champions beaten' }], [['golden_apple', 2], ['emerald', 8]]),
+  g('brood', 'below', 2, 1, 'string', 'Too Many Legs', ['mineshaft'], 'The walls were white. I thought it was snow. It was not snow.', 'The Broodmother lives in a den full of webs deep underground. A knife or a sword cuts webs fast. Break the nests and she runs out of helpers.', [{ kill: ['broodmother'], n: 1, t: 'Beat the Broodmother' }], [['diamond', 2], ['emerald', 10]]),
 
   // ---------------------------------------------------------------- creatures
   g('notes', 'wild', 1, 1, 'feather', 'Field Notes', ['wood'], 'Today I wrote down everything with legs. Tomorrow: everything with too many legs.', 'Get close to 12 different creatures. They all appear on the Creatures page of this book.', [{ count: 'creatures', n: 12, t: 'Creatures met' }], [['spyglass', 1], ['apple', 4]]),
@@ -125,7 +134,7 @@ export const PLACES = {
   village: 'Village', ruin: 'Crumbling Ruins', ancient_ruin: 'Ancient Ruins', mineshaft: 'Abandoned Mineshaft', dungeon: 'Dungeon', shipwreck: 'Shipwreck', wizard_tower: 'Wizard\'s Tower', dragon_roost: 'Dragon Roost',
   airstrip: 'Airstrip', plane_wreck: 'Crash Site', mammoth_valley: 'Mammoth Valley', warden_grove: 'Warden\'s Grove', desert_temple: 'Desert Temple', frost_spire: 'Frost Spire', caldera: 'Caldera',
   castle: 'Castle', pirate_ship: 'Pirate Ship', lighthouse: 'Lighthouse', windmill: 'Windmill', treehouse: 'Treehouse', jungle_temple: 'Jungle Temple', igloo: 'Igloo', bandit_camp: 'Bandit Camp', stone_circle: 'Stone Circle',
-  pagoda: 'Pagoda', mushroom_cottage: 'Mushroom Cottage', oasis: 'Oasis', sky_island: 'Sky Island', home: 'Home',
+  pagoda: 'Pagoda', mushroom_cottage: 'Mushroom Cottage', oasis: 'Oasis', sky_island: 'Sky Island', pyramid: 'Sunken Pyramid', brood_den: 'Broodmother\'s Den', home: 'Home',
 };
 
 // Jacob's notes about creatures
@@ -140,6 +149,12 @@ export const LORE = {
   rootling: 'Little root creatures. Annoying.', bonewalker: 'Rattles when it runs. Good shot.', mummy: 'Wrapped up tight and very grumpy.', cursed_knight: 'Armor with nobody inside.', sporeling: 'A mushroom that decided to walk.', shardling: 'A crystal with a bad temper.', pirate: 'Wants my treasure. I want theirs.',
   bandit: 'Took a merchant\'s lunch. Unforgivable.', villager: 'Friendly folk with trades and gossip.', wizard: 'Strange, old and full of errands.', dragon: 'It looked at me, and I forgot how to run.', woolly_mammoth: 'The ground shook before I saw it.', forest_warden: 'Older than the forest. Maybe it is the forest.',
   desert_titan: 'The desert stood up.', frost_wyrm: 'It sings. That is the worst part.', volcanic_behemoth: 'Lava in its veins. Really.', reefmaw: 'A reef with legs.', stormjaw: 'It brings its own weather.',
+  songbird: 'Starts singing before I am ready to be awake.', owl: 'Turned its head all the way round to look at me. Show-off.', parrot: 'Repeated my worst joke back to me.', vulture: 'Circles over me whenever I am hungry. It can tell.', eagle: 'Owns the mountain. Lets me visit.',
+  goat: 'Stands on things nobody could stand on.', lynx: 'I only ever see the tail leaving.', camel: 'Two humps, one seat, no manners.', tapir: 'A nose with a small animal behind it.', lizard: 'Does push-ups at me.', snow_hare: 'I thought it was snow until it ran.', glimmerstag: 'Its antlers glow. I forgot to breathe.',
+  frostfang: 'A wolf the cold made bigger.', cinder_hound: 'Warm to the touch. Do not touch.', magma_beetle: 'Carries its own stove.', bog_wisp: 'Wants me to follow it. I did once. Wet socks for a week.', dragonfly: 'Parks on reeds, never in the same place twice.',
+  dolphin: 'Races the boat and lets me win.', jellyfish: 'Like a lamp that forgot how to be solid.', lanternfish: 'Brings its own light to the deep.', boomcap: 'A mushroom with a very short temper. When it swells up, run.', wickwalker: 'Stands at the edge of the light and waits. Keep your torches lit.',
+  grave_lord: 'The oldest of the Shamblers, and it has opinions about that.', broodmother: 'Mother of everything with too many legs.', mire_matriarch: 'The bog has a queen. She jumps.', sandstalker_alpha: 'The sand moved against the wind.', wraith_queen: 'A crown of ice and no face under it.', cinder_tyrant: 'Thinks the whole world is firewood.',
+  hearthwarden: 'The village built it out of old chimneys. It gave me a nod.', husk_king: 'Ankhuret. He asked for the time. I did not have three thousand years to explain.', scarab: 'Small, golden and always in a crowd.',
 };
 
 export const ENDING = [
