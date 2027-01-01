@@ -253,7 +253,7 @@ for (const [kind, label, c1, c2] of [
   ['goat', 'Mountain Goat', '#e8e2d4', '#7a6a54'], ['lynx', 'Lynx', '#b8946a', '#4a3828'], ['camel', 'Camel', '#c89a5c', '#8a6438'], ['tapir', 'Tapir', '#2e2a2c', '#c8c4c0'], ['lizard', 'Sun Lizard', '#c8a04a', '#4a8a6a'],
   ['snow_hare', 'Snow Hare', '#f4f6fa', '#c8d0dc'], ['glimmerstag', 'Glimmerstag', '#8ac8e8', '#f0fcff'], ['magma_beetle', 'Magma Beetle', '#2a1a18', '#ff7a1e'], ['dragonfly', 'Dragonfly', '#2a8ad0', '#a0f0ff'], ['dolphin', 'Dolphin', '#6a8aa8', '#e8f0f6'],
   ['jellyfish', 'Jellyfish', '#e88ad0', '#ffd8f4'], ['lanternfish', 'Lanternfish', '#1a2a4a', '#7af0d0'], ['frostfang', 'Frostfang', '#dfe8ee', '#5ab8f0'], ['cinder_hound', 'Cinder Hound', '#2a2422', '#e05a18'], ['bog_wisp', 'Bog Wisp', '#2a4a3a', '#9affb0'],
-  ['boomcap', 'Boomcap', '#7a4a9a', '#ff9a3a'], ['hearthwarden', 'Hearthwarden', '#8a8a84', '#ffa040'],
+  ['boomcap', 'Kabloo', '#2f74ee', '#ff9a1e'], ['hearthwarden', 'Hearthwarden', '#8a8a84', '#ffa040'],
 ]) item('spawn_egg_' + kind, label + ' Spawn Egg', { art: 'spawn_egg', egg: kind, eggCol: [c1, c2], desc: 'Right click the ground to hatch it.' });
 for (const [kind, label, c1, c2] of [['grave_lord', 'Grave Lord', '#2c4a38', '#e8c050'], ['broodmother', 'Broodmother', '#4a2a4c', '#c070ff'], ['mire_matriarch', 'Mire Matriarch', '#2c4a34', '#a8e060'], ['sandstalker_alpha', 'Sandstalker Alpha', '#a8583a', '#ffcc40'], ['wraith_queen', 'Wraith Queen', '#d8ecff', '#9ae8ff'], ['cinder_tyrant', 'Cinder Tyrant', '#3a1410', '#ff8a2a']])
   item('spawn_egg_' + kind, label + ' Spawn Egg', { art: 'spawn_egg', egg: kind, eggCol: [c1, c2], rare: true, desc: 'A champion: crowned, clever and dangerous. Right click the ground to hatch it.' });

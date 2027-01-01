@@ -27,7 +27,7 @@ const KIND_MAT = {
   cave_crawler: 'ichor', dune_scorpion: 'ichor', mire_lurker: 'mud', frog: 'flesh',
   gloomstalker: 'shadow', frost_wraith: 'ice', frost_wyrm: 'ice', ember_fiend: 'ember', volcanic_behemoth: 'ember',
   desert_titan: 'sand', bonewalker: 'bone', cursed_knight: 'metal', mummy: 'sand', sporeling: 'sap', shardling: 'stone', crab: 'ichor',
-  boomcap: 'sap', wickwalker: 'shadow', cinder_hound: 'ember', magma_beetle: 'ember', bog_wisp: 'shadow', jellyfish: 'reef', scarab: 'metal', husk_king: 'sand', hearthwarden: 'stone',
+  boomcap: 'storm', wickwalker: 'shadow', cinder_hound: 'ember', magma_beetle: 'ember', bog_wisp: 'shadow', jellyfish: 'reef', scarab: 'metal', husk_king: 'sand', hearthwarden: 'stone',
   grave_lord: 'rot', broodmother: 'ichor', mire_matriarch: 'mud', sandstalker_alpha: 'ichor', wraith_queen: 'ice', cinder_tyrant: 'ember',
 };
 export function impactMat(e) { return MAT[(e && (e.def && e.def.bleed)) || KIND_MAT[e && e.kind] || 'flesh']; }

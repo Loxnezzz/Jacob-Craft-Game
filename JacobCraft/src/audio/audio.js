@@ -444,6 +444,7 @@ export class Audio {
       case 'caw': for (let i = 0; i < 2; i++) this.tone({ f: 380 * r, fEnd: 300 * r, dur: 0.3, gain: 0.08, dest: D, wave: 'sawtooth', lp: 1300, delay: i * 0.45, verb: true, range: 70 }, pos); break;
       case 'whistle': this.tone({ f: 1800 * r, fEnd: 2300 * r, dur: 0.35, gain: 0.06, dest: D, wave: 'sine' }, pos); break;
       case 'squeak': this.tone({ f: 1800 * r, fEnd: 2400 * r, dur: 0.08, gain: 0.1, wave: 'sine', dest: D }, pos); break;
+      case 'kettle': this.tone({ f: 620 * pitch, fEnd: 700 * pitch, dur: 0.24, gain: 0.055, wave: 'triangle', attack: 0.04, dest: D }, pos); this.noise({ f: 2400 * pitch, q: 2.5, dur: 0.22, gain: 0.1, attack: 0.05, dest: D }, pos); break;
       case 'hiss': this.noise({ f: 5000, q: 0.6, type: 'highpass', dur: 0.6, gain: 0.3, dest: D }, pos); break;
       case 'clatter': for (let i = 0; i < 4; i++) this.noise({ f: 2500, q: 4, dur: 0.04, gain: 0.25, delay: i * 0.05, dest: D }, pos); break;
       case 'chirp': for (let i = 0; i < 3; i++) this.tone({ f: (2600 + Math.random() * 1600) * r, fEnd: 3800 * r, dur: 0.07, gain: 0.05, delay: i * 0.09, dest: D }, pos); break;

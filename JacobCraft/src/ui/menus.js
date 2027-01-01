@@ -6,7 +6,7 @@ import { openCustomizer, characterStand } from './customize.js';
 
 const SPLASHES = [
   'Now with weather!', 'Mammoth-sized!', 'Ray traced-ish!', 'Mind the Frost Wyrm!', 'Made of blocks!', 'Also try fishing!',
-  'Dragons are real!', 'Beware the Tide Horn!', 'Now with rockets!', 'Something big is coming!', 'Sunsets included!', '100% original creatures!', 'Watch out for lightning!', 'Village life!',
+  'Dragons are real!', 'Is that a whistle?', 'Kabloo!', 'Beware the Tide Horn!', 'Now with rockets!', 'Something big is coming!', 'Sunsets included!', '100% original creatures!', 'Watch out for lightning!', 'Village life!',
   'Ancient forests await!', 'Hello, Jacob!', 'Volumetric clouds!', 'Lava glows!', 'Wizards know things!', 'Dig straight down? No!',
 ];
 
@@ -73,11 +73,12 @@ export function makeLogo(texData, text = 'JACOB CRAFT') {
 
 const WHATS_NEW = [
   ['Two Games in One', 'Everything from the other Jacob Craft is in here now: its places, bosses, pets, tools and little touches, together in one game.'],
+  ['Kabloo', 'Tall, blue and much too friendly. It sneaks up, whistles like a kettle, lifts its lid and blows you into the air. Step back while it whistles and it calms down again.'],
   ['The Sunken Pyramid', 'A huge tomb under the desert with traps, hidden rooms and Ankhuret, the king who would not sleep. In NEW worlds. Type /locate pyramid to find one.'],
   ['Champions', 'Rare monsters with crowns and names. They fight hard and drop Wayfinder Shards for the Lair Compass, which leads you to the great beasts.'],
   ['Nicer Creatures', 'Wolves, foxes, pigs, bats, fish, dolphins, wraiths, scorpions and many more were redrawn. The Mammoth and the Behemoth look much meaner.'],
   ['Emotes', 'Press B to wave, dance, cheer, clap, point, bow, sit or laugh. Villagers wave back and your friends see it too.'],
-  ['More Creatures', 'Owls, parrots, camels you can ride, goats, dolphins, glowing jellyfish, the white Glimmerstag and more. Watch out for the Boomcap, and for whatever stands at the edge of the light.'],
+  ['More Creatures', 'Owls, parrots, camels you can ride, goats, dolphins, glowing jellyfish, the white Glimmerstag and more. Watch out for whatever stands at the edge of the light.'],
   ['New Gear', 'Shotgun, TNT launcher, three knives, the khopesh and the scarab shield.'],
   ['Home Comforts', 'Rails, colored beds, chimneys with smoke, hearths, signs you can write on, shelves, lanterns and glass panes. A torch in your hand lights the way.'],
   ['Livelier Villages', 'Cosier houses, neighbours who stop to chat, and a Hearthwarden who keeps them safe.'],
@@ -162,7 +163,7 @@ export class Menus {
     btn(row2, 'How to Play', () => this.help(() => this.title()), 'ghost');
     btn(row2, "What's New", () => this.whatsNew(() => this.title()), 'ghost');
     const f = el('div', 'mfoot', m);
-    el('span', '', f, 'Jacob Craft · v1.3 “The Big Merge”');
+    el('span', '', f, 'Jacob Craft · v1.3.1 “The Big Merge”');
     el('span', '', f, 'An original voxel adventure');
   }
 

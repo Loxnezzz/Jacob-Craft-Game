@@ -181,7 +181,7 @@
 The two versions of the game became one. This one is the base; everything `Jacob-Craft-update-3` had that was missing here was ported or rebuilt.
 - **Worlds**: new worlds are version 3. `world/deep.js` adds the Sunken Pyramid, the Broodmother's den, spawner rooms, rails and dripstone; old worlds (1 and 2) generate exactly as before.
 - **Blocks**: ids can go past 255. Later blocks start at `FAR_BLOCKS` (2048), so every item number from 1.2 stays the same.
-- **Creatures**: `mobs/wildlife.js`, `champions.js`, `guardian.js`, `stalkers.js`, `boomcap.js`, `pets.js`, `pyramid.js`, `deep.js`. The Boomcap replaces the older version's exploding monster with an original one.
+- **Creatures**: `mobs/wildlife.js`, `champions.js`, `guardian.js`, `stalkers.js`, `boomcap.js`, `pets.js`, `pyramid.js`, `deep.js`. The Kabloo (id `boomcap`, which saves and spawn eggs rely on) replaces the older version's exploding monster with an original one: blue, three feet, mismatched eyes, zigzag grin, a lid that lifts as it boils. Keep its silhouette and face the same everywhere; it is the game's mascot.
 - **Looks**: `mobs/remodel.js` redraws the plainest creatures before anything recolours them. `front()` makes eyes that look ahead. The Behemoth is molten rock under cooled plates (`plated`), the Mammoth hangs with locks of hair.
 - **People and comfort**: emotes (`game/emotes.js`, key B), recipes that unlock as you find things (`game/recipeUnlock.js`, "Show all" in the book), a smelting page, creative tabs, dragging a stack to share it, villagers with errands and chats, waking up beside the bed.
 - **Light**: a torch or lantern in the hand shines (`game.handLight`, `u_handLight` in both renderers).
