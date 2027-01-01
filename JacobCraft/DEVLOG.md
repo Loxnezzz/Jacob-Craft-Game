@@ -187,3 +187,14 @@ The two versions of the game became one. This one is the base; everything `Jacob
 - **Light**: a torch or lantern in the hand shines (`game.handLight`, `u_handLight` in both renderers).
 - **Story**: `ui/intro.js` paints the opening while the very first world loads; the journal's Story page plays it again. Six more goals.
 - Fewer monsters at once (8), like in the older version. `PROTO` is 4, so friends need the same version.
+
+## Phase 16: update 1.4, "The Showtime Update" (2027-01)
+- **Kabloo**: a walk of its own (planted feet, lean, nod, loose lid and fuse).
+- **Farm animals**: herds of pigs and sheep walk in when none are around; nine new cuts of meat (raw and cooked) plus sausages, all appended at the end of `items.js`.
+- **Fire and smoke**: particle layer `-4` is pixel fire that cools from yellow to dull red; big `-1` puffs are pixel smoke. Both fade close to the eye.
+  `Particles.lightOn` takes the light around a block, because a solid block is dark inside (its dust used to be black).
+- **Light**: brighter moon, deep blue night sky, full moon on the first nights. Haze below the skyline mirrors the sky above it when the sun is low
+  (`applyFog`, the sky shader and `lite.js` must use the same formula), so a sunset does not glow through hillsides.
+- **Speed**: cloud noise and item pictures are made when needed, chunk lookups without text keys, meshing and place searches spread over frames, shaders built behind the loading screen.
+- New worlds start facing an open view.
+- `PROTO` is 5, so friends need the same version.

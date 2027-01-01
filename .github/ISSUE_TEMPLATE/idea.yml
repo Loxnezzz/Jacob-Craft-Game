@@ -1,0 +1,11 @@
+name: Share an idea
+description: Something you would like to see in Jacob Craft
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+    validations:
+      required: true

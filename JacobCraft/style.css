@@ -241,7 +241,7 @@ img.icon, .slot img { image-rendering: pixelated; }
 .titleScreen .brow { display: flex; gap: calc(1.7 * var(--s)); }
 .titleScreen .brow .btn { flex: 1; }
 .titleScreen .btn { font-size: calc(6.2 * var(--s)); line-height: 1; padding: calc(2 * var(--s)) calc(1 * var(--s)); }
-.titleScreen .btn.ghost { font-size: calc(5.2 * var(--s)); }
+.titleScreen .btn.ghost { font-size: calc(4.7 * var(--s)); padding-left: 2px; padding-right: 2px; white-space: nowrap; }
 .btn { border-radius: 3px; transition: transform 0.08s, box-shadow 0.12s, background 0.12s; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }

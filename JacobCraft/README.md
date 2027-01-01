@@ -4,7 +4,7 @@ An original voxel survival sandbox in the spirit of classic block games, rendere
 
 No external assets — every texture, item sprite, creature model and sound is generated procedurally in code.
 
-Current version: **v1.3.1 "The Big Merge"** (see `DEVLOG.md` for how it grew).
+Current version: **v1.4 "The Showtime Update"** (see `DEVLOG.md` for how it grew).
 
 ## Running
 

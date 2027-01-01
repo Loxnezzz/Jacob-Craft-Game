@@ -71,7 +71,16 @@ export function makeLogo(texData, text = 'JACOB CRAFT') {
   return c;
 }
 
+const BUGS = 'https://github.com/Loxnezzz/Jacob-Craft-Game/issues';
+
 const WHATS_NEW = [
+  ['Report a Bug', 'Something broken? Press Report a Bug on the title screen or the pause menu and tell us about it.'],
+  ['Kabloo Walks Properly', 'It tiptoes on its three feet, leans, nods, and lets its lid and fuse bounce along.'],
+  ['Pigs and Sheep', 'You always have some nearby now. When there are none around, a herd wanders in.'],
+  ['Real Cuts of Meat', 'Ribs and ham from pigs, lamb chops and leg of lamb from sheep, T-bones from cows, wings from chickens, and boar from wild boars. Each one has a cooked version, and there are sausages too.'],
+  ['Blocky Fire', 'Explosions, dragon fire and rockets burn in chunky pixel flames and leave pixel smoke behind.'],
+  ['Better Nights and Sunsets', 'Nights are a deep moonlit blue instead of nearly black, and sunsets no longer shine through hills.'],
+  ['Faster Again', 'The game starts sooner, and flying over new land stutters much less.'],
   ['Two Games in One', 'Everything from the other Jacob Craft is in here now: its places, bosses, pets, tools and little touches, together in one game.'],
   ['Kabloo', 'Tall, blue and much too friendly. It sneaks up, whistles like a kettle, lifts its lid and blows you into the air. Step back while it whistles and it calms down again.'],
   ['The Sunken Pyramid', 'A huge tomb under the desert with traps, hidden rooms and Ankhuret, the king who would not sleep. In NEW worlds. Type /locate pyramid to find one.'],
@@ -91,7 +100,6 @@ const WHATS_NEW = [
   ['Night Vision Goggles', 'Wear them and press N. Dark caves turn bright and green.'],
   ['Binoculars', 'Hold right click to look far away and scroll to zoom. They show what you are looking at and how far it is.'],
   ['So Much Food', 'Pizza, burgers, sushi, ice cream, donuts, pies and lots more, plus a cake you can put down and share. Look under Food in the recipe book.'],
-  ['Bigger Start Screen', 'Bigger buttons and a much bigger title.'],
   ['Stormjaw, the Thunder King', 'A brand new giant. Beat the Thunder Drum under open sky, or type /kit to get one. When it charges up, shoot its glowing throat. Keep it far from your house!'],
   ['New Places', 'Castles, pirate ships, lighthouses, windmills, treehouses, jungle temples, igloos, pagodas, dungeons, islands in the sky and more, all with loot. They are in NEW worlds. Type /locate castle to find one.'],
   ['New Creatures', 'Eighteen of them: elephants, giraffes, bears, sharks, pirates, cursed knights and friends. Tame a fox with berries or a red panda with an apple.'],
@@ -162,15 +170,16 @@ export class Menus {
     const row2 = el('div', 'brow', b);
     btn(row2, 'How to Play', () => this.help(() => this.title()), 'ghost');
     btn(row2, "What's New", () => this.whatsNew(() => this.title()), 'ghost');
+    btn(row2, 'Report a Bug', () => this.reportBug(() => this.title()), 'ghost');
     const f = el('div', 'mfoot', m);
-    el('span', '', f, 'Jacob Craft · v1.3.1 “The Big Merge”');
+    el('span', '', f, 'Jacob Craft · v1.4 “The Showtime Update”');
     el('span', '', f, 'An original voxel adventure');
   }
 
   whatsNew(back) {
     const m = this.base(false);
     const d = el('div', 'dialog wide', m);
-    el('h2', '', d, "What's New in 1.3: The Big Merge");
+    el('h2', '', d, "What's New in 1.4: The Showtime Update");
     const g = el('div', 'news', d);
     for (const [t, txt] of WHATS_NEW) { const c = el('div', 'item', g); el('b', '', c, t); el('p', '', c, txt); }
     const btns = el('div', 'btns', d);
@@ -393,7 +402,24 @@ export class Menus {
     characterStand(this, m, () => this.pause());
     el('button', 'btn', d, 'Settings').onclick = () => this.settings(() => this.pause());
     el('button', 'btn', d, 'How to Play').onclick = () => this.help(() => this.pause());
+    el('button', 'btn', d, 'Report a Bug').onclick = () => this.reportBug(() => this.pause());
     el('button', 'btn', d, net && net.client ? 'Leave Game' : 'Save & Quit to Title').onclick = () => this.app.quitToTitle();
+  }
+
+  // where to tell us that something is broken. The form on GitHub opens with the version and graphics filled in.
+  reportBug(back) {
+    const m = this.base(false), d = el('div', 'dialog', m), S = this.app.settings, g = this.app.game;
+    el('h2', '', d, 'Report a Bug');
+    el('p', '', d, 'Found something broken? Tell us what happened and what you were doing. A screenshot helps a lot!');
+    el('p', '', d, 'The report goes on a public page, so leave out your real name and anything private. You need a free GitHub account to send it.');
+    const info = `Version 1.4, ${S.quality} graphics, view distance ${S.renderDistance ?? '?'}, screen ${innerWidth}x${innerHeight}${g && g.world && g.meta ? ', seed ' + g.meta.seedText : ''}`;
+    el('p', 'bugInfo', d).textContent = info;
+    const btns = el('div', 'btns', d), a = el('a', 'btn primary', btns, 'Open the Bug Page');
+    a.href = `${BUGS}/new?template=bug.yml&details=${encodeURIComponent(info)}`; a.target = '_blank'; a.rel = 'noopener';
+    a.style.cssText = 'text-decoration:none;text-align:center;display:block';
+    const c = el('button', 'btn', btns, 'Copy Page Link');
+    c.onclick = async () => { try { await navigator.clipboard.writeText(BUGS); c.textContent = 'Copied!'; } catch (e) { c.textContent = BUGS.replace('https://', ''); } };
+    el('button', 'btn', btns, 'Back').onclick = back;
   }
 
   // a short notice with one way on

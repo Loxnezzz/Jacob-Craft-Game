@@ -87,7 +87,9 @@ vec3 applyFog(vec3 col, vec3 rel, float dist) {
   float horiz = length(rel.xz);
   float border = smoothstep(u_renderDist * 0.70, u_renderDist * 0.97, horiz);
   f = max(f, border);
-  vec3 fd = dir; fd.y = max(fd.y, 0.03);
+  // haze below the skyline takes the colour just above it; with a low sun it mirrors the sky instead, or the sunset's glow
+  // would run straight down over hillsides
+  vec3 fd = dir; fd.y = dir.y < 0.03 ? 0.03 + (0.03 - dir.y) * 0.9 * (1.0 - smoothstep(0.1, 0.4, u_sunDir.y)) : dir.y;
   vec3 fc = skyColor(normalize(fd));
   float fl = dot(fc, vec3(0.299, 0.587, 0.114));
   fc = mix(fc, fl * vec3(0.9, 0.97, 1.06), smoothstep(0.0, -0.5, dir.y) * 0.45); // same haze as the sky below the horizon
@@ -788,7 +790,7 @@ void main() {
   vec4 wp = u_invViewProj * vec4(v_uv * 2.0 - 1.0, 1.0, 1.0);
   vec3 rd = normalize(wp.xyz / wp.w);
   // below the horizon continue the hazy horizon colour (matches the terrain fog) instead of the LUT ground bounce
-  vec3 rdh = rd; rdh.y = max(rd.y, 0.03); rdh = normalize(rdh);
+  vec3 rdh = rd; rdh.y = rd.y < 0.03 ? 0.03 + (0.03 - rd.y) * 0.9 * (1.0 - smoothstep(0.1, 0.4, u_sunDir.y)) : rd.y; rdh = normalize(rdh);
   vec3 col = texture(u_skyLUT, skyLutUV(rdh)).rgb;
   // looking down into the haze: cool and desaturate the warm horizon a little rather than darkening it (darkening
   // a pale yellow horizon reads as khaki/olive from the air)

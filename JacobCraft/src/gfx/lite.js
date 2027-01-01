@@ -41,7 +41,7 @@ vec4 fogAt(vec3 rel) {
   float f = 1.0 - exp(-max(fi, 0.0));
   float border = smoothstep(u_renderDist * 0.70, u_renderDist * 0.97, length(rel.xz));
   f = max(f, border);
-  vec3 fd = dir; fd.y = max(fd.y, 0.03);
+  vec3 fd = dir; fd.y = dir.y < 0.03 ? 0.03 + (0.03 - dir.y) * 0.9 * (1.0 - smoothstep(0.1, 0.4, u_sunDir.y)) : dir.y; // (see applyFog)
   vec3 fc = textureLod(u_skyLUT, skyLutUV(normalize(fd)), 0.0).rgb;
   float fl = dot(fc, vec3(0.299, 0.587, 0.114));
   fc = mix(fc, fl * vec3(0.9, 0.97, 1.06), smoothstep(0.0, -0.5, dir.y) * 0.45);
@@ -225,7 +225,7 @@ float hash13(vec3 p3) { p3 = fract(p3 * 0.1031); p3 += dot(p3, p3.zyx + 31.32); 
 void main() {
   if (u_murk.a > 0.0) { o_col = vec4(finish(u_murk.rgb), 1.0); return; }
   vec4 wp = u_invViewProj * vec4(v_uv * 2.0 - 1.0, 1.0, 1.0);
-  vec3 rd = normalize(wp.xyz / wp.w), rh = normalize(vec3(rd.x, max(rd.y, 0.03), rd.z));
+  vec3 rd = normalize(wp.xyz / wp.w), rh = normalize(vec3(rd.x, rd.y < 0.03 ? 0.03 + (0.03 - rd.y) * 0.9 * (1.0 - smoothstep(0.1, 0.4, u_sunDir.y)) : rd.y, rd.z));
   vec3 c = texture(u_skyLUT, vec2(atan(rh.z, rh.x) / (2.0 * PI) + 0.5, 0.5 + 0.5 * sqrt(asin(rh.y) / (PI * 0.5)))).rgb;
   c = mix(c, dot(c, vec3(0.299, 0.587, 0.114)) * vec3(0.9, 0.97, 1.06), smoothstep(0.0, -0.5, rd.y) * 0.45);
   if (rd.y > 0.0) {

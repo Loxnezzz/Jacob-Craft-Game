@@ -1,0 +1,36 @@
+name: Report a bug
+description: Something in Jacob Craft is broken or looks wrong
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping! Everybody can read this page, so please leave out your real name and anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      placeholder: My horse walked through a wall.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What were you doing when it happened?
+      placeholder: I was riding in a village and pressed Space.
+  - type: textarea
+    id: picture
+    attributes:
+      label: Picture or video
+      description: You can drag a screenshot in here.
+  - type: input
+    id: details
+    attributes:
+      label: Game details
+      description: The game's own Report a Bug button fills this in for you.
+      placeholder: Version 1.4, Chromebook graphics
+  - type: input
+    id: device
+    attributes:
+      label: What are you playing on?
+      placeholder: Chromebook, Windows PC, Mac...
