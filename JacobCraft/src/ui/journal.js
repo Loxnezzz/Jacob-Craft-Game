@@ -1,5 +1,6 @@
 // Jacob's journal, the book: a big web of goals you can drag around and zoom, the same goals as a list, the story so far,
 // and pages for creatures, places and your own notes. What is done and what is not is decided in game/journal.js.
+import { playIntro } from './intro.js';
 import { el } from './ui.js';
 import { escapeHtml as esc } from './menus.js';
 import { ITEMS, I } from '../game/items.js';
@@ -171,6 +172,7 @@ export function openJournal(game, page) {
         p.innerHTML = '';
         el('h2', '', p, 'The Old Story');
         if (J.flags.tale) for (const l of TALE) el('p', 'tale', p, esc(l)); else el('p', 'soft', p, 'A page is missing here. Maybe the sea will bring it back. (Goal: The Old Story)');
+        el('button', 'btn small', p, 'Watch the Story').onclick = () => playIntro({ settings: game.settings, audio: game.audio });
         el('h2', '', p, 'My Story');
         const ids = Object.keys(J.done); if (!ids.length) el('p', 'soft', p, 'Nothing yet.');
         let day = -1;

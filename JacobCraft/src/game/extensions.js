@@ -28,6 +28,8 @@ import { installMilestones } from './milestones.js';
 import { Boat } from './boats.js';
 import { installPlanes } from './planes.js';
 import { installJournal } from './journal.js';
+import { installEmotes } from './emotes.js';
+import { installRecipeUnlocks } from './recipeUnlock.js';
 import { installDecor } from './decor.js';
 import { rollLoot } from './loot.js';
 import { locateStructures, villagerName } from '../world/structures.js';
@@ -359,4 +361,6 @@ export function installExtensions(game) {
   installPlanes(game);
   installDecor(game);
   installJournal(game);
+  installRecipeUnlocks(game);
+  installEmotes(game);
 }

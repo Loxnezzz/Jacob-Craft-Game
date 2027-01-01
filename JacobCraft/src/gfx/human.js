@@ -14,6 +14,7 @@ import { BIRCH_TINT, PINE_TINT } from '../world/biomes.js';
 import { TS } from './texgen.js';
 import { mat4 } from '../core/math.js';
 import { drawParachute } from '../game/planes.js';
+import { emotePose, emoteDrop } from '../game/emotes.js';
 
 const SCALE = 0.9375 / 16, WHITE = [1, 1, 1];
 const DEFAULT_TINT = { [TINT.GRASS]: [0.52, 0.74, 0.34], [TINT.FOLIAGE]: [0.42, 0.64, 0.28], [TINT.BIRCH]: BIRCH_TINT, [TINT.PINE]: PINE_TINT, [TINT.WATER]: [0.25, 0.45, 0.85] };
@@ -114,7 +115,7 @@ export function drawHuman(game, er, F, s, memo) {
   // rx > 0 tips a part forward and swings a hanging limb back; rx < 0 raises it forward
   const S = (n, rx = 0, ry = 0, rz = 0, tx = 0, ty = 0, tz = 0) => { const i = m.index[n]; if (i === undefined) return; const q = P[i]; q[0] -= rx; q[1] += ry; q[2] += rz; q[3] += tx; q[4] += ty; q[5] += tz; };
   const amt = s.bobAmt || 0, walk = Math.sin(s.bobPhase || 0) * amt * (s.sprinting ? 1.15 : 0.85);
-  const held = s.held && s.held.id && !s.tilt && !s.chute && !s.optic ? s.held : null, it = held ? ITEMS[held.id] : null, tool = it && it.tool;
+  const held = s.held && s.held.id && !s.tilt && !s.chute && !s.optic && !s.emote ? s.held : null, it = held ? ITEMS[held.id] : null, tool = it && it.tool;
   if (s.bed) { S('armL', 0, 0, -0.04); S('armR', 0, 0, 0.04); }
   else {
     if (s.riding) { S('legL', -1.4, 0.3); S('legR', -1.4, -0.3); }
@@ -133,7 +134,8 @@ export function drawHuman(game, er, F, s, memo) {
     if (s.optic) { S('armL', -1.95, -0.42); S('armR', -1.95, 0.42); }
     if (s.tilt) { S('armL', -0.95, 0.28); S('armR', -0.62, -0.28); }                                       // both hands on the stick
     if (s.chute) { S('armL', -2.7, 0, 0.2); S('armR', -2.4, 0, -0.2); S('legL', -0.25); S('legR', 0.1); }
-    S('head', -(s.pitch - (s.tilt ? s.tilt[0] : 0)), headYaw);
+    S('head', s.emote ? 0 : -(s.pitch - (s.tilt ? s.tilt[0] : 0)), headYaw);
+    if (s.emote) emotePose(s.emote, (n, rx = 0, ry, rz, tx, ty, tz) => S(n, -rx, ry, rz, tx, ty, tz));
     // shield up: the forearm comes forward and the shield turns to face the danger
     const b = memo.guard = (memo.guard || 0) + ((s.block ? 1 : 0) - (memo.guard || 0)) * Math.min(1, dtF * 14), sh = m.index.shield;
     if (sh !== undefined && b > 0.01) {
@@ -156,6 +158,7 @@ export function drawHuman(game, er, F, s, memo) {
   if (bed) { mat4.rotateX(W, W, Math.PI / 2); mat4.translate(W, W, 0, -0.9, -0.14); }
   if (s.tilt) { mat4.rotateX(W, W, s.tilt[0]); mat4.rotateZ(W, W, s.tilt[1]); }
   if (s.riding) mat4.translate(W, W, 0, -0.5, 0);
+  if (s.emote) mat4.translate(W, W, 0, -emoteDrop(s.emote), 0);
   const l = game.world.getLight(Math.floor(s.x), Math.floor(s.y + 1), Math.floor(s.z));
   const light = [(l >> 4) / 15, (l & 15) / 15, Math.max(0, s.hurtTime || 0) * 1.6, 0];
   if (s.chute) drawParachute(er, W, light, t);
@@ -232,6 +235,11 @@ export function paintHuman(canvas, look, armor, view = {}) {
     head: [-headPitch, headYaw * 0.7, 0], armL: aim ? [1.15, -0.5, 0] : [w - 0.04 - sway, 0, -0.07], armR: aim ? [1.1, 0.12, 0] : [-w + (it ? 0.42 : 0.04) + sway, 0, 0.07],
     legL: [-w - 0.02, 0, 0], legR: [w + 0.02, 0, 0],
   };
+  if (view.emote) {
+    for (const k in POSE) POSE[k] = [0, 0, 0];
+    POSE.body = [0, 0, 0];
+    emotePose(view.emote, (n, rx = 0, ry = 0, rz = 0) => { const q = POSE[n]; q[0] += rx; q[1] += ry; q[2] += rz; });
+  }
   const extra = it ? heldParts(it, view.held, m, aim, view.tex) : [];
   const poseOf = (pt) => {
     const q = POSE[pt.name], r = pt.rest;

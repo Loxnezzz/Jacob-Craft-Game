@@ -341,6 +341,17 @@ export class Game {
     this.particles.sparkle(x + 0.5, y + 1, z + 0.5, [0.5, 1, 0.5], 10);
   }
 
+  // somewhere to stand right beside a bed
+  bedSide(x, y, z) {
+    const w = this.world, isBed = (id) => id && BLOCKS[id].interact === 'bed', halves = [[x, z]], clear = (id) => !id || !BLOCKS[id].solid;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isBed(w.getBlock(x + dx, y, z + dz))) { halves.push([x + dx, z + dz]); break; }
+    for (const [hx, hz] of halves) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const nx = hx + dx, nz = hz + dz, under = w.getBlock(nx, y - 1, nz);
+      if (under && BLOCKS[under].solid && clear(w.getBlock(nx, y, nz)) && clear(w.getBlock(nx, y + 1, nz))) return [nx + 0.5, y + 0.02, nz + 0.5];
+    }
+    return [x + 0.5, y + 0.6, z + 0.5]; // walled in: on top of the bed
+  }
+  getUp() { const s = this.sleeping, p = this.player; this.sleeping = null; [p.x, p.y, p.z] = this.bedSide(s.x, s.y, s.z); p.vx = p.vy = p.vz = 0; p.fallDist = 0; this.ui.sleepEl.style.opacity = 0; }
   trySleep(x, y, z) {
     const p = this.player;
     this.spawn = [x, y + 1, z];
@@ -361,8 +372,7 @@ export class Game {
       if (this.dayTime > 0.5) this.day++;
       this.dayTime = 0.235;
       if (this.weather.rain > 0.1) this.weather.set('clear');
-      this.sleeping = null;
-      this.ui.sleepEl.style.opacity = 0;
+      this.getUp();
       this.ui.chat('Good morning! Respawn point set.', '#ffe070');
       this.saveWorld(true);
     }
@@ -507,6 +517,7 @@ export class Game {
       else if (input.mouse.wheel) { p.selected = (p.selected + (input.mouse.wheel > 0 ? 1 : -1) + 9) % 9; }
       for (let i = 1; i <= 9; i++) if (input.keyPressed('Digit' + i)) p.selected = i - 1;
       if (input.was('inventory')) { ui.openInventory(); input.unlock(); }
+      else if (input.was('emote')) ui.openEmotes();
       else if (input.was('journal') && performance.now() - (ui.journalShut || 0) > 200) ui.openJournal();
       if (input.was('drop')) {
         const s = p.held();

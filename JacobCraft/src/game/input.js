@@ -5,7 +5,7 @@ export const DEFAULT_BINDS = {
   jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft',
   inventory: 'KeyE', drop: 'KeyQ', chat: 'KeyT', command: 'Slash',
   debug: 'F3', perspective: 'F5', hideHud: 'F1', screenshot: 'F2',
-  reload: 'KeyR', aim: 'KeyC', map: 'KeyM', block: 'KeyF', nightVision: 'KeyN', journal: 'KeyJ',
+  reload: 'KeyR', aim: 'KeyC', map: 'KeyM', block: 'KeyF', nightVision: 'KeyN', journal: 'KeyJ', emote: 'KeyB',
 };
 
 export class Input {

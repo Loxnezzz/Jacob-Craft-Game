@@ -161,7 +161,7 @@ export const ANIMS = {
     set(m, P, 'body', m.walkAmt * 0.06, 0, Math.sin(t * 0.45 + id) * 0.025 * idle, 0, breath * 0.3, 0);
     const look = idle * (m.lookAt ? 0 : 1);
     set(m, P, 'head', m.headPitch + Math.sin(t * 0.27 + id) * 0.08 * look, m.headYaw + Math.sin(t * 0.33 + id * 1.3) * 0.5 * look * Math.max(0, Math.sin(t * 0.15 + id)));
-    if (m.talking) {
+    if (m.talking || m.chatTalk) {
       set(m, P, 'armR', -0.55 + Math.sin(t * 4.2 + id) * 0.3, 0.2, 0.15 + Math.sin(t * 3.1) * 0.1);
       set(m, P, 'armL', -0.25 + Math.sin(t * 3.4 + id) * 0.2, -0.15, -0.12);
       set(m, P, 'head', Math.sin(t * 6) * 0.05);

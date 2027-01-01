@@ -15,6 +15,7 @@ import { Boulder, RootSpike } from '../mobs/bosses.js';
 import { Villager } from '../mobs/villagers.js';
 import { drawHuman, armorNames, normalizeLook } from '../gfx/human.js';
 import { cleanName } from '../ui/customize.js';
+import { newEmote, emoteStart, emoteTick } from '../game/emotes.js';
 import { BLOCKS, IS_LIQUID } from '../world/blocks.js';
 
 // ---------------------------------------------------------------- checking what arrives
@@ -66,7 +67,7 @@ export function glide(e, dt) {
 const KEYS = ['hp', 'maxHp', 'hurtT', 'deathT', 'grazeT', 'rearing', 'swipe', 'chargePose', 'slamPose', 'slamArm', 'throwPose', 'jawOpen', 'brace', 'spin', 'gulp', 'rooted', 'dormant', 'awake', 'stunT', 'enraged',
   'riseT', 'leaveT', 'charge', 'groundY', 'lureHp', 'flying', 'flapAmt', 'pitch', 'roll', 'breathing', 'breathingWild', 'angryT', 'fireT', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working',
   'talking', 'waveT', 'staggerT', 'onGround', 'baby', 'headYaw', 'headPitch', 'trust', 'broken', 'gear', 'fuse', 'sink', 'growT',
-  'bank', 'flapT', 'leap', 'loungeT', 'groomT', 'pounceT', 'jumpCharge', 'landT', 'windAnim', 'attackAnim', 'aiming', 'swell', 'staredT', 'screamT', 'hidden', 'flash', 'actN', 'phase2', 'watchedNow', 'closer'];
+  'bank', 'flapT', 'leap', 'loungeT', 'groomT', 'pounceT', 'jumpCharge', 'landT', 'windAnim', 'attackAnim', 'aiming', 'swell', 'staredT', 'screamT', 'hidden', 'flash', 'actN', 'phase2', 'watchedNow', 'closer', 'chatTalk'];
 // numbers that count down by themselves only matter while they are above zero, and roughly
 const COARSE = new Set(['angryT', 'stunT', 'fireT', 'waveT', 'grazeT', 'staggerT', 'fuse', 'groundY', 'flapT', 'loungeT', 'groomT']);
 const REST = { deathT: -1 };
@@ -86,7 +87,7 @@ export function readState(e) {
   if (e.rider || e.leased) (o || (o = {})).ridden = 1;
   return o;
 }
-const FLAGS = new Set(['rooted', 'dormant', 'awake', 'enraged', 'flying', 'breathing', 'breathingWild', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working', 'talking', 'onGround', 'baby', 'broken', 'aiming', 'hidden', 'phase2']);
+const FLAGS = new Set(['rooted', 'dormant', 'awake', 'enraged', 'flying', 'breathing', 'breathingWild', 'sitting', 'sheared', 'saddled', 'tamed', 'sleeping', 'working', 'talking', 'onGround', 'baby', 'broken', 'aiming', 'hidden', 'phase2', 'chatTalk']);
 export function writeState(e, o) {
   o = o && typeof o === 'object' ? o : {};
   let remodel = false;
@@ -212,6 +213,7 @@ export function packPlayer(s, p) {
     | (p.dead ? F.dead : 0) | (p.creative ? F.creative : 0) | (s.bed ? F.sleep : 0) | (p.liquid.inWater ? F.wet : 0) | (p.liquid.eyeInWater ? F.eyeWet : 0) | (s.block ? F.block : 0) | (s.optic ? s.armor[5] === 'spyglass' ? F.optic1 : F.optic : 0);
   const a = [r2(s.x), r2(s.y), r2(s.z), r2(s.yaw), r2(s.pitch), f, r2(s.swing), r2(s.bow), r2(s.load), r2(s.hurtTime > 0 ? s.hurtTime : 0), r2(s.bobAmt)];
   if (s.bed) a[11] = [r2(s.bed.x), r2(s.bed.z), r2(s.bed.yaw)]; else if (s.tilt) a[11] = s.tilt.map(r2);
+  if (s.emote) { if (!a[11]) a[11] = 0; a[12] = s.emote.n; }
   return a;
 }
 
@@ -277,6 +279,8 @@ export class RemotePlayer extends Entity {
     this.onGround = !!(this.flags & F.ground); this.liquid.inWater = !!(this.flags & F.wet); this.liquid.eyeInWater = !!(this.flags & F.eyeWet);
     const x = a[11], tri = Array.isArray(x) && x.length === 3 ? x.map(v => num(v)) : null;
     this.s = { swing: num(a[6], 0, 0, 1), bow: num(a[7], 0, 0, 2), load: num(a[8], 0, 0, 1), hurtTime: num(a[9], 0, 0, 1), bobAmt: num(a[10], 0, 0, 2), bed: this.sleepingNow && tri ? { x: tri[0], z: tri[1], yaw: tri[2] } : null, tilt: !this.sleepingNow && tri ? tri : null };
+    const en = int(a[12], 0, 0, 8);
+    if (en !== (this.emoteN || 0)) { this.emoteN = en; this.emote = newEmote(en); if (this.emote) this.net.quietly(() => emoteStart(this.game, this, this.emote)); }
     this.seen = performance.now();
   }
   update(dt) {
@@ -285,6 +289,7 @@ export class RemotePlayer extends Entity {
     if (this.invuln > 0) this.invuln -= dt;
     this.eyeCur += ((this.sneaking ? 1.32 : 1.62) - this.eyeCur) * Math.min(1, dt * 12);
     const s = this.s; if (!s) return;
+    if (this.emote) { this.net.quietly(() => emoteTick(this.game, this, this.emote, dt)); if (this.emote.t > this.emote.dur) this.emote = null; }
     if (s.swing > 0) s.swing = Math.max(0, s.swing - dt * 3);
     if (s.hurtTime > 0) s.hurtTime -= dt;
     // footsteps, walked here rather than sent
@@ -301,7 +306,7 @@ export class RemotePlayer extends Entity {
     const eyes = this.flags & F.optic ? 'binoculars' : this.flags & F.optic1 ? 'spyglass' : '';
     drawHuman(this.game, er, Fr, {
       x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch: this.pitch, vx: this.vx, vy: this.vy, vz: this.vz, bobPhase: this.bobPhase || 0, bobAmt: s.bobAmt, sprinting: this.sprinting, onGround: this.onGround, flying: this.flying,
-      sneaking: this.sneaking, riding: !!(this.flags & F.ride), swing: s.swing, held: this.stack, armor: eyes && this.names1 ? this.names1[eyes] : this.names, block: !!(this.flags & F.block), optic: !!eyes, look: this.look, hurtTime: s.hurtTime, bow: s.bow, load: s.load, eating: !!(this.flags & F.eat), bed: s.bed, tilt: s.tilt, chute: !!(this.flags & F.chute),
+      sneaking: this.sneaking, riding: !!(this.flags & F.ride), swing: s.swing, held: this.stack, armor: eyes && this.names1 ? this.names1[eyes] : this.names, block: !!(this.flags & F.block), optic: !!eyes, look: this.look, hurtTime: s.hurtTime, bow: s.bow, load: s.load, eating: !!(this.flags & F.eat), bed: s.bed, tilt: s.tilt, chute: !!(this.flags & F.chute), emote: this.emote,
     }, this.memo);
   }
 

@@ -529,3 +529,25 @@ body.gunHud #captions { bottom: 150px; }
 /* something out there has you in sight */
 #dread { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(10,0,16,0.75) 78%, rgba(4,0,8,0.95) 100%); }
 #dreadStatic { position: absolute; inset: 0; pointer-events: none; opacity: 0; background-image: repeating-radial-gradient(circle at 17% 32%, rgba(255,255,255,0.9) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(200,180,255,0.5) 0 1px, transparent 1px 4px); background-size: 140px 140px, 100% 100%; }
+/* ---------- emotes ---------- */
+.emoteWheel { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.ewMid { position: absolute; transform: translate(-50%, -50%); width: 128px; height: 128px; border-radius: 50%; background: rgba(0,0,0,0.55); border: 3px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font: 20px var(--font-title); color: #ffd34a; text-shadow: 2px 2px 0 #000; }
+.ewBtn { position: absolute; transform: translate(-50%, -50%); width: 96px; height: 112px; padding: 0; border-radius: 12px; background: rgba(20,20,28,0.82); border: 3px solid #4a4a5a; color: #fff; font: 20px/20px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s, border-color 0.1s; }
+.ewBtn:hover { transform: translate(-50%, -50%) scale(1.1); border-color: #ffd34a; background: rgba(50,42,16,0.9); }
+.ewBtn canvas { width: 66px; height: 78px; } .ewBtn small { position: absolute; top: 3px; right: 7px; font-size: 16px; color: #999; }
+.ewHint { position: absolute; left: 50%; top: calc(50% + 236px); transform: translateX(-50%); font: 20px var(--font-ui); color: #ddd; text-shadow: 2px 2px 0 #000; }
+/* ---------- recipe book: new finds, smelting, what is still hidden; creative tabs; sharing a stack ---------- */
+.book .r.new::after { content: ''; position: absolute; right: 2px; top: 2px; width: 7px; height: 7px; background: #ffd34a; border: 1px solid #7a5a00; border-radius: 50%; }
+.book .grid .r.smelt { cursor: default; } .book .grid .r.smelt img { width: 24px; height: 24px; inset: auto 2px 2px auto; } .book .grid .r.smelt img.in { inset: 2px auto auto 2px; width: 20px; height: 20px; opacity: 0.85; }
+.book .more { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 17px; color: #404040; } .book .more:not(:empty) { margin-top: 5px; }
+.book .more button, .cats button { font: 16px var(--font-ui); padding: 1px 6px; background: #9a9a9a; border: 2px solid; border-color: #ddd #555 #555 #ddd; cursor: pointer; }
+.cats { display: flex; gap: 2px; flex-wrap: wrap; margin-bottom: 4px; } .cats button.on { background: #e8e8e8; }
+.slot.dragged { outline: 2px solid #ffe070; outline-offset: -3px; }
+/* ---------- the story picture show ---------- */
+#intro { position: fixed; inset: 0; z-index: 90; background: #000; cursor: pointer; transition: opacity 0.5s; } #intro.out { opacity: 0; pointer-events: none; }
+#intro > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+#intro::before, #intro::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #000; z-index: 1; } #intro::before { top: 0; } #intro::after { bottom: 0; }
+#intro .itext { position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%); width: min(900px, 92vw); z-index: 2; text-align: center; font: clamp(22px, 3.2vw, 34px)/1.15 var(--font-ui); color: #f4ecd8; text-shadow: 2px 2px 0 #000, 0 0 12px #000; } #intro .itext div { min-height: 1.15em; }
+#intro .ihint { position: absolute; bottom: 2.6vh; left: 50%; transform: translateX(-50%); z-index: 2; font: 19px var(--font-ui); color: #999; white-space: nowrap; }
+#intro .iskip { position: absolute; top: 2vh; right: 2vw; z-index: 3; font: 22px var(--font-ui); background: rgba(0,0,0,0.5); color: #ddd; border: 2px solid #666; padding: 4px 14px; cursor: pointer; } #intro .iskip:hover { color: #fff; border-color: #aaa; }
+#intro .iskip.go { background: #3a7a2a; border-color: #8ad86a; color: #fff; font-size: 26px; }

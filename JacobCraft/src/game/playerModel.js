@@ -16,7 +16,7 @@ export function playerState(game) {
     x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, vx: p.vx, vy: p.vy, vz: p.vz, bobPhase: p.bobPhase, bobAmt: p.bobAmt,
     sprinting: p.sprinting, onGround: p.onGround, flying: p.flying, sneaking: p.sneaking, riding: !!p.riding, swing: p.swing, held: p.held(),
     armor: armorNames(p.armor, p.off, game.gear && game.gear.opticName), block: !!(game.gear && game.gear.blocking), optic: !!(game.gear && game.gear.opticName), look: currentLook(game.settings), hurtTime: p.hurtTime, bow: ia.bowDraw || 0, load: ia.loadT || 0, eating: !!ia.eating,
-    bed: sl ? bed || { x: p.x, z: p.z, yaw: p.yaw } : null, tilt: p.riding && p.riding.riderTilt ? p.riding.riderTilt() : null, chute: !!p.chute,
+    bed: sl ? bed || { x: p.x, z: p.z, yaw: p.yaw } : null, tilt: p.riding && p.riding.riderTilt ? p.riding.riderTilt() : null, chute: !!p.chute, emote: game.emote,
   };
 }
 

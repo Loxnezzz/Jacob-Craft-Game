@@ -1,4 +1,5 @@
 // Jacob Craft bootstrap: creates subsystems, runs the title screen and the game loop.
+import { playIntro } from './ui/intro.js';
 import { Renderer } from './gfx/renderer.js';
 import { EntityRenderer } from './gfx/entityRenderer.js';
 import { PrecipRenderer } from './gfx/precip.js';
@@ -65,6 +66,7 @@ class App {
     this.game.ui = this.ui;
     this.menus = new Menus(this);
     this.game.showDeath = (msg) => { this.input.unlock(); this.menus.death(msg); };
+    this.ui.saveSettings = () => this.saveSettings();
     this.game.onScreenClose = () => { if (this.mode === 'game') this.input.lock(); };
     this.game.onChatClose = () => { if (this.mode === 'game') this.input.lock(); };
     installExtensions(this.game);
@@ -144,11 +146,12 @@ class App {
   }
 
   // ---------------- sessions ----------------
-  async createWorld(name, seedText, gamemode) {
+  async createWorld(name, seedText, gamemode, story = false) {
     if (!seedText) seedText = String(Math.floor(Math.random() * 2 ** 31));
     const seed = /^-?\d+$/.test(seedText) ? (Number(seedText) >>> 0) : hashString(seedText);
     const meta = { id: 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name, seedText, seed, ver: 3, gamemode, created: Date.now(), lastPlayed: Date.now() };
     await this.db.putWorld(meta);
+    if (story) { this.audio.init(); this.settings.introSeen = true; this.saveSettings(); this.story = playIntro(this); } // the first world comes with the story
     this.playWorld(meta);
   }
 
@@ -171,11 +174,13 @@ class App {
     try {
       await this.game.startWorld(meta, (f, n) => this.menus.setLoading(f, `Building terrain… (${n} chunks)`), net);
     } catch (e) {
+      if (this.story) { this.story.close(); this.story = null; }
       if (e.message === 'left') return false;
       console.error(e);
       this.menus.setLoading(0, 'Failed to load world: ' + e.message);
       return false;
     }
+    if (this.story) { this.story.ready(); await this.story.done; this.story = null; }
     this.menus.clear();
     this.backdrop.hide();
     this.mode = 'game';

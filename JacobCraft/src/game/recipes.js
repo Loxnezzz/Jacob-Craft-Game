@@ -298,7 +298,7 @@ shapeless(['compass', 'wayfinder_shard', 'wayfinder_shard'], 'lair_compass', 1, 
 shaped(['N', 'P'], { N: 'snow_block', P: 'pine_stairs' }, 'snowy_pine_stairs', 1, 'building');
 shaped(['N', 'P'], { N: 'snow_block', P: 'pine_slab' }, 'snowy_pine_slab', 1, 'building');
 
-const SMELT = {
+export const SMELT = {
   raw_copper: 'copper_ingot', raw_iron: 'iron_ingot', raw_gold: 'gold_ingot', raw_emberite: 'emberite_ingot',
   copper_ore: 'copper_ingot', iron_ore: 'iron_ingot', gold_ore: 'gold_ingot', emberite_ore: 'emberite_ingot',
   sand: 'glass', red_sand: 'glass', cobblestone: 'stone', stone: 'smooth_stone', clay_ball: 'brick', clay: 'baked_clay_orange',

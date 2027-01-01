@@ -184,21 +184,51 @@ export class Villager extends Mob {
 
   phase() {
     const t = this.game.dayTime;
-    const wet = this.game.weather.rain > 0.5;
+    // a downpour or a storm sends everyone indoors; snow does not (in a cold village it snows most days)
+    const W = this.game.weather, wet = W.storm > 0.4 || W.localRain > 0.5;
     if (t > 0.78 || t < 0.24) return 'sleep';
     if (wet && this.kind !== 'wizard') return 'home';
     if (t < 0.3) return 'wake';
+    if (t > 0.47 && t < 0.52) return 'social';                                                            // midday at the well
+    if ((this.data.look >>> 0) % 3 === 0 && ((t > 0.36 && t < 0.43) || (t > 0.58 && t < 0.65))) return 'errand'; // one in three has things to fetch
     if (t < 0.68) return 'work';
     return 'social';
   }
+  // somewhere to go on an errand: a neighbour's workplace, or their front door
+  errandGoal() {
+    const near = this.game.entities.list.filter(e => e.isVillager && e !== this && !e.dead && e.data.village === this.data.village && (e.data.work || e.data.door));
+    if (!near.length) return this.data.meet;
+    const o = near[Math.floor(Math.random() * near.length)].data;
+    return Math.random() < 0.6 && o.work ? o.work : o.door || o.work;
+  }
+  // two neighbours with a moment to spare stop and talk, taking turns
+  chat(dt) {
+    const g = this.game, o = this.chatWith;
+    if (this.chatT > 0) {
+      this.chatT -= dt;
+      if (!o || o.dead || o.chatWith !== this || o.talking || this.chatT <= 0) { this.endChat(); return false; }
+      this.lookAt = o; this.mx = this.mz = 0; this.wantSpeed = 0;
+      const turn = Math.floor((this.chatT + (this.chatLead ? 0 : 1.6)) / 1.6) % 2 === 0;
+      if (turn && !this.chatTalk && Math.random() < 0.5 && this.distTo(g.player.x, g.player.y, g.player.z) < 14) g.audio.mob('hmm', this, 0.9 + (this.data.gender ? 0.3 : 0) + Math.random() * 0.15);
+      this.chatTalk = turn; return true;
+    }
+    if ((this.chatCD = (this.chatCD || 0) - dt) > 0 || Math.random() > dt * 0.5) return false;
+    for (const e of g.entities.list) {
+      if (e === this || !e.isVillager || e.kind === 'wizard' || e.data.role || e.chatT > 0 || e.chatCD > 0 || e.sleeping || e.talking || e.dead || e.distTo(this.x, this.y, this.z) > 3.5) continue;
+      this.chatWith = e; e.chatWith = this; this.chatT = e.chatT = 5 + Math.random() * 6; this.chatLead = true; e.chatLead = false;
+      return true;
+    }
+    return false;
+  }
+  endChat() { const o = this.chatWith; this.chatT = 0; this.chatTalk = false; this.chatWith = null; this.chatCD = 12 + Math.random() * 20; if (o && o.chatWith === this) o.endChat(); }
 
   // villagers use brainAnimal slot: override
   brainAnimal(dt) {
     const g = this.game, p = g.player;
     this.sleeping = false; this.working = false;
-    if (this.talking) { this.lookAt = p; return; }
+    if (this.talking) { this.lookAt = p; if (this.chatT > 0) this.endChat(); return; }
     // greet the player with a wave when they come close (once in a while)
-    if (this.waveT > 0) { this.waveT -= dt; this.lookAt = p; }
+    if (this.waveT > 0) { this.waveT -= dt; this.lookAt = this.waveTo || p; if (this.waveT <= 0) this.waveTo = null; }
     this.waveCD = (this.waveCD ?? 5) - dt;
     if (this.waveCD <= 0 && g.isDay && !p.dead && this.distTo(p.x, p.y, p.z) < 6 && (this.data.grudge || 0) < 2) {
       this.waveCD = 40 + Math.random() * 40; this.waveT = 1.6;
@@ -212,7 +242,7 @@ export class Villager extends Mob {
       for (const e of g.entities.list) if (e.type === 'mob' && e.isHostile && e.deathT < 0 && e.distTo(this.x, this.y, this.z) < 9) { this._danger = e; break; }
     }
     if (this._danger) {
-      const f = this._danger;
+      const f = this._danger; if (this.chatT > 0) this.endChat();
       const dx = this.x - f.x, dz = this.z - f.z, l = Math.hypot(dx, dz) || 1;
       this.mx = dx / l; this.mz = dz / l; this.wantSpeed = this.def.runSpeed;
       this.path = null;
@@ -220,10 +250,13 @@ export class Villager extends Mob {
     }
     const ph = this.phase();
     let goal = null, goalKind = ph;
-    const D = this.data;
+    const D = this.data, idle = ph === 'social' || ph === 'wake' || ph === 'errand';
+    this.hurry = ph === 'home';
+    if (idle) { if (this.chat(dt)) return; } else if (this.chatT > 0) this.endChat();
     if (ph === 'sleep' || ph === 'home') goal = D.bed;
     else if (ph === 'work') goal = D.work || D.bed;
     else if (ph === 'social') goal = D.meet;
+    else if (ph === 'errand') { const k = Math.floor(g.dayTime * 4); if (!this._errand || this._errandK !== k) { this._errand = this.errandGoal(); this._errandK = k; } goal = this._errand; goalKind = 'errand' + k; }
     else goal = D.door || D.bed;
     // arrived?
     if (goal) {
@@ -237,7 +270,7 @@ export class Villager extends Mob {
           this.x += (goal[0] + 0.5 - this.x) * 0.2; this.z += (goal[2] + 0.5 - this.z) * 0.2; this.vx = this.vz = 0; return;
         }
         if (ph === 'work') { this.working = true; this.workTick(dt); if (Math.random() < dt * 0.1) this.wanderNear(goal, 3); return; }
-        if (ph === 'social' || ph === 'wake') {
+        if (idle) {
           // look at nearby villagers, small wanders
           if (!this._socialGoal || Math.random() < dt * 0.15) this._socialGoal = [goal[0] + (Math.random() - 0.5) * 8, goal[1], goal[2] + (Math.random() - 0.5) * 8];
           const sg = this._socialGoal;
@@ -291,8 +324,11 @@ export class Villager extends Mob {
       }
     }
     if (d < 0.45) { this.pathIdx++; if (this.pathIdx >= this.path.length) this.path = null; return; }
-    this.mx = dx / d; this.mz = dz / d; this.wantSpeed = this.def.speed;
-    if (wp[1] > this.y + 0.5 && this.onGround) this.vy = 8.4;
+    this.mx = dx / d; this.mz = dz / d; this.wantSpeed = this.hurry ? this.def.runSpeed * 0.8 : this.def.speed;
+    // step up onto the next block; wedged against an edge, hop; still stuck, look for another way
+    if (this.onGround && ((wp[1] > this.y + 0.05 && d < 1.6) || this.stuckT > 0.35)) this.vy = 8.4;
+    this.wedgedT = this.stuckT > 0.2 ? (this.wedgedT || 0) + dt : Math.max(0, (this.wedgedT || 0) - dt);
+    if (this.wedgedT > 3) { this.path = null; this.pathT = 0; this.wedgedT = 0; }
   }
 
   closeDoors() {

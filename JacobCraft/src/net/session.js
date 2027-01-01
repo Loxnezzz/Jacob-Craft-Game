@@ -151,7 +151,7 @@ class Session {
     if (n < all) { s.say = (s.say || 0) - dt; if (s.say <= 0) { s.say = 1.5; g.ui.actionText(`${n} of ${all} players in bed. Jump to get up.`, 2); } }
     if (s.t > 0.6 && !g.ui.chatOpen && (g.input.was('jump') || g.input.was('sneak'))) this.wake();
   }
-  wake() { const g = this.g; if (!g.sleeping) return; g.sleeping = null; g.ui.sleepEl.style.opacity = 0; this.me.y += 0.3; }
+  wake() { const g = this.g; if (!g.sleeping) return; g.getUp(); }
   end() {
     if (this.over) return; this.over = true;
     this.offBeat();

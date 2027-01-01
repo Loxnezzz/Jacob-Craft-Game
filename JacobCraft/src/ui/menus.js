@@ -219,7 +219,7 @@ export class Menus {
     const btns = el('div', 'btns', d);
     el('button', 'btn', btns, 'Create World').onclick = () => {
       this.app.input.textFocus = false;
-      this.app.createWorld(name.value.trim() || 'New World', seed.value.trim(), mode.value);
+      this.app.createWorld(name.value.trim() || 'New World', seed.value.trim(), mode.value, !this.app.settings.introSeen);
     };
     el('button', 'btn', btns, 'Cancel').onclick = () => this.worlds();
     setTimeout(() => name.focus(), 50);
@@ -289,7 +289,7 @@ export class Menus {
       range('Mouse Sensitivity', 'sensitivity', 0.2, 3, 0.05, pct);
       toggle('Invert Mouse', 'invertY');
       const kb = el('div', 'keybinds', d);
-      const NAMES = { forward: 'Walk Forward', back: 'Walk Backward', left: 'Strafe Left', right: 'Strafe Right', jump: 'Jump / Swim', sneak: 'Sneak', sprint: 'Sprint', inventory: 'Inventory', drop: 'Drop Item', reload: 'Reload Gun', aim: 'Aim (hold)', block: 'Shield Up (hold)', nightVision: 'Night Vision On/Off', journal: 'Journal', chat: 'Chat', command: 'Command', perspective: 'Camera View', hideHud: 'Hide HUD', debug: 'Debug Info' };
+      const NAMES = { forward: 'Walk Forward', back: 'Walk Backward', left: 'Strafe Left', right: 'Strafe Right', jump: 'Jump / Swim', sneak: 'Sneak', sprint: 'Sprint', inventory: 'Inventory', drop: 'Drop Item', reload: 'Reload Gun', aim: 'Aim (hold)', block: 'Shield Up (hold)', nightVision: 'Night Vision On/Off', journal: 'Journal', emote: 'Emotes', chat: 'Chat', command: 'Command', perspective: 'Camera View', hideHud: 'Hide HUD', debug: 'Debug Info' };
       const binds = this.app.input.binds;
       const pretty = (c) => c.replace(/^Key/, '').replace(/^Digit/, '').replace('ControlLeft', 'L-Ctrl').replace('ShiftLeft', 'L-Shift').replace('Space', 'Space');
       for (const k in NAMES) {
@@ -338,6 +338,7 @@ export class Menus {
 <p><b>Right click</b> place blocks, use items, open doors & chests, eat (hold)</p>
 <p><b>1–9 / wheel</b> hotbar · <b>E</b> inventory & recipe book · <b>Q</b> drop</p>
 <p><b>J</b> your journal: the story, a web of goals with rewards, creatures, places and notes. Follow a goal and an arrow shows the way</p>
+<p><b>B</b> emotes: wave, dance, cheer, sit and more. Villagers wave back</p>
 <p><b>T</b> chat · <b>/</b> commands · <b>F3</b> debug · <b>F5</b> camera · <b>F1</b> hide HUD · <b>Esc</b> pause</p>
 <p><b>Creative:</b> double-tap Space to fly, middle-click to pick blocks</p>
 <p><b>Getting started:</b> punch a tree for logs → craft planks & sticks → a crafting table → wooden pickaxe → stone tools. Build a shelter before your first night!</p>

@@ -1,9 +1,10 @@
 // HTML user interface: HUD, container screens with Minecraft-style slot handling, recipe book, chat.
 import { ITEMS, I, maxStack } from '../game/items.js';
-import { RECIPES, matchCrafting, recipeIngredients, ingredientMatches, canCraftWith } from '../game/recipes.js';
+import { RECIPES, SMELT, matchCrafting, recipeIngredients, ingredientMatches, canCraftWith } from '../game/recipes.js';
 import { Inventory, sameItem, cloneStack, stackExtra } from '../game/inventory.js';
 import { drawPlayerPortrait } from '../game/playerModel.js';
 import { EFFECT_INFO } from '../game/magic.js';
+import { BLOCKS, SHAPE } from '../world/blocks.js';
 
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -46,7 +47,20 @@ const STAT_ICONS = {
   bubble: drawMask(ICON_MASKS.bubble, { '#': '#2a5aa8', H: '#ffffff' }),
 };
 
-const TABS = [['all', 'All'], ['basic', 'Basic'], ['tools', 'Tools'], ['combat', 'Combat'], ['building', 'Build'], ['food', 'Food'], ['storage', 'Store'], ['magic', 'Magic'], ['misc', 'Misc']];
+const TABS = [['all', 'All'], ['basic', 'Basic'], ['tools', 'Tools'], ['combat', 'Combat'], ['building', 'Build'], ['food', 'Food'], ['storage', 'Store'], ['magic', 'Magic'], ['misc', 'Misc'], ['smelt', 'Smelt']];
+const CATS = [['all', 'All'], ['build', 'Building'], ['nature', 'Nature'], ['decor', 'Decor'], ['gear', 'Tools & Combat'], ['food', 'Food'], ['mats', 'Materials'], ['eggs', 'Spawn Eggs']];
+const NATURAL = new Set(['grass', 'dirt', 'sand', 'red_sand', 'gravel', 'snow_block', 'snowy_grass', 'ice', 'packed_ice', 'clay', 'mud', 'moss_block', 'forest_floor', 'stone', 'darkstone', 'cactus', 'reeds', 'pumpkin', 'mycelium', 'dripstone', 'cave_spike']);
+const DECOR = /carpet|stained|shelf|ladder|pane|painting|banner|pot$|vase|statue/;
+function catOf(it) {
+  if (it.egg) return 'eggs';
+  if (it.food || it.drink || it.potion) return 'food';
+  if (it.tool || it.armor || it.shield) return 'gear';
+  if (!(it.block >= 0)) return 'mats';
+  const b = BLOCKS[it.block], n = b.name;
+  if (b.shape === SHAPE.CROSS || b.shape === SHAPE.WATER_PLANT || /_leaves$|_log$|^sapling|_ore$/.test(n) || NATURAL.has(n)) return 'nature';
+  if (b.light || b.interact || b.shape === SHAPE.MODEL || b.shape === SHAPE.BED || b.shape === SHAPE.DOOR || DECOR.test(n)) return 'decor';
+  return 'build';
+}
 
 // writing a style makes the browser lay the page out again, so only write what changed
 function css(e, k, v) { const c = e._css || (e._css = {}); if (c[k] !== v) { c[k] = v; e.style[k] = v; } }
@@ -71,6 +85,7 @@ export class UI {
     this.buildHUD();
     this.cursorEl = el('div', 'hidden', document.body); this.cursorEl.id = 'cursorStack';
     this.tooltipEl = el('div', 'hidden', document.body); this.tooltipEl.id = 'tooltip';
+    addEventListener('mouseup', () => this.endDrag());
     addEventListener('mousemove', (e) => {
       this.mx = e.clientX; this.my = e.clientY;
       this.cursorEl.style.left = (e.clientX - 20) + 'px'; this.cursorEl.style.top = (e.clientY - 20) + 'px';
@@ -280,6 +295,7 @@ export class UI {
 
   closeScreen(silent = false) {
     if (!this.screen) return;
+    this.drag = null;
     const g = this.g, p = g.player;
     // return crafting grid & cursor
     if (this.craftInv) {
@@ -306,12 +322,51 @@ export class UI {
   // slot management
   makeSlot(parent, ref, big = false) {
     const d = el('div', 'slot' + (big ? ' big' : ''), parent);
-    d.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); this.clickSlot(ref, e.button, e.shiftKey); });
-    d.addEventListener('mouseenter', () => { this.hover = ref; this.showTooltip(ref); });
+    d.addEventListener('mousedown', (e) => {
+      e.preventDefault(); e.stopPropagation(); this.endDrag();
+      if (e.button !== 1 && !e.shiftKey && this.canShare(ref)) { this.drag = { button: e.button, refs: [] }; this.dragOver(ref); } else this.clickSlot(ref, e.button, e.shiftKey);
+    });
+    d.addEventListener('mouseenter', () => { this.hover = ref; this.showTooltip(ref); if (this.drag) this.dragOver(ref); });
     d.addEventListener('mouseleave', () => { if (this.hover === ref) { this.hover = null; this.tooltipEl.classList.add('hidden'); } });
     ref.el = d;
     this.slotEls.push(ref);
     return d;
+  }
+
+  // hold a stack and drag it across slots: left shares it out evenly when you let go, right leaves one in each
+  takes(ref, st) {
+    if (!st) return true;
+    if (ref.accept) return ref.accept(st);
+    if (ref.kind === 'shield') return !!ITEMS[st.id].shield;
+    if (ref.kind === 'armor') { const a = ITEMS[st.id].armor; return !!a && a.slot === ref.armorSlot; }
+    return true;
+  }
+  canShare(ref) {
+    const c = this.g.player.cursor, s = ref.inv && ref.kind !== 'output' ? ref.inv.slots[ref.i] : null;
+    return !!c && !!ref.inv && ref.kind !== 'output' && this.takes(ref, c) && (!s || (sameItem(c, s) && s.count < maxStack(s.id)));
+  }
+  dragOver(ref) {
+    const D = this.drag, c = this.g.player.cursor;
+    if (!c || D.refs.includes(ref) || !this.canShare(ref) || (D.button === 0 && D.refs.length >= c.count)) return;
+    D.refs.push(ref); ref.el.classList.add('dragged');
+    if (D.button === 2) this.clickSlot(ref, 2, false);
+  }
+  endDrag() {
+    const D = this.drag, c = this.g.player && this.g.player.cursor; this.drag = null;
+    if (!D) return;
+    for (const r of D.refs) r.el.classList.remove('dragged');
+    if (D.button !== 0 || !c || !D.refs.length) return;
+    if (D.refs.length === 1) { this.clickSlot(D.refs[0], 0, false); return; }
+    const each = Math.floor(c.count / D.refs.length), max = maxStack(c.id);
+    for (const r of D.refs) {
+      const s = r.inv.slots[r.i], n = Math.min(each, max - (s ? s.count : 0));
+      if (n <= 0) continue;
+      if (s) s.count += n; else r.inv.slots[r.i] = Object.assign(cloneStack(c), { count: n });
+      c.count -= n; r.inv.changed();
+    }
+    if (c.count <= 0) this.g.player.cursor = null;
+    this.g.audio && this.g.audio.play('click');
+    this.refreshSlots();
   }
 
   slotGrid(parent, inv, from, count, cols, kind = 'normal') {
@@ -406,14 +461,7 @@ export class UI {
     const s = inv.slots[i];
     if (shift && s) { this.quickMove(ref); this.refreshSlots(); return; }
     // armor slot restrictions
-    const accepts = (st) => {
-      if (!st) return true;
-      if (ref.accept) return ref.accept(st);
-      if (ref.kind === 'shield') return !!ITEMS[st.id].shield;
-      if (ref.kind === 'armor') { const a = ITEMS[st.id].armor; return a && a.slot === ref.armorSlot; }
-      if (ref.kind === 'fuel') return true;
-      return true;
-    };
+    const accepts = (st) => this.takes(ref, st);
     const c = p.cursor;
     if (button === 0) {
       if (!c && s) { p.cursor = s; inv.slots[i] = null; }
@@ -557,13 +605,24 @@ export class UI {
       b.addEventListener('mousedown', (e) => { e.stopPropagation(); this.bookTab = k; [...tabs.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); this.renderBook(); });
     }
     this.bookGrid = el('div', 'grid', book);
+    this.bookMore = el('div', 'more', book);
     this.renderBook();
+  }
+  // how many recipes are still hidden, and a button to stop hiding them
+  bookFoot(n) {
+    const f = this.bookMore, S = this.g.settings; f.innerHTML = '';
+    if (this.g.player.creative || (!n && !S.bookAll)) return;
+    el('span', '', f, S.bookAll ? 'Showing every recipe' : `${n} more to discover`);
+    const b = el('button', '', f, S.bookAll ? 'Hide unfound' : 'Show all');
+    b.onmousedown = (e) => { e.stopPropagation(); S.bookAll = !S.bookAll; this.saveSettings(); this.renderBook(); };
   }
 
   renderBook() {
     const grid = this.bookGrid;
     if (!grid) return;
-    const p = this.g.player;
+    const p = this.g.player, g = this.g, fresh = g.freshRecipes;
+    if (this.bookTab === 'smelt') { this.renderSmelt(grid); return; }
+    const shown = new Set(), locked = new Set();
     const counts = p.inventory.countsMap();
     if (this.craftInv) for (const s of this.craftInv.slots) if (s) counts.set(s.id, (counts.get(s.id) || 0) + s.count);
     const seen = new Set();
@@ -576,18 +635,38 @@ export class UI {
       if (this.bookSearch && !it.label.toLowerCase().includes(this.bookSearch)) continue;
       const key = r.result + ':' + (r.type === 'shaped' ? r.pattern.join('|') : r.ings.join('+'));
       if (seen.has(key)) continue; seen.add(key);
+      if (!g.recipeUnlocked(r)) { locked.add(r.result); continue; }
+      shown.add(r.result);
       const can = p.creative || canCraftWith(r, counts);
       list.push([r, can]);
     }
-    list.sort((a, b) => (b[1] - a[1]));
+    list.sort((a, b) => (b[1] - a[1]) || (fresh.has(b[0].result) - fresh.has(a[0].result)));
     grid.innerHTML = '';
     for (const [r, can] of list.slice(0, 160)) {
-      const d = el('div', 'r' + (can ? '' : ' no'), grid);
+      const d = el('div', 'r' + (can ? '' : ' no') + (fresh.has(r.result) ? ' new' : ''), grid);
+      d.addEventListener('mouseenter', () => { if (fresh.delete(r.result)) d.classList.remove('new'); });
       const img = el('img', '', d); img.src = this.icon(r.result);
       if (r.count > 1) el('span', 'cnt', d, String(r.count));
       d.title = ITEMS[r.result].label + '\n' + this.describeRecipe(r);
       d.addEventListener('mousedown', (e) => { e.stopPropagation(); if (can) this.autoFill(r, e.shiftKey); });
     }
+    let more = 0; for (const id of locked) if (!shown.has(id)) more++;
+    this.bookFoot(more);
+  }
+
+  // what a furnace or campfire makes of things: only to read, not to click
+  renderSmelt(grid) {
+    const q = this.bookSearch; let more = 0;
+    grid.innerHTML = '';
+    for (const [from, to] of Object.entries(SMELT)) {
+      const a = ITEMS[I[from]], b = ITEMS[I[to]];
+      if (!a || !b || (q && !a.label.toLowerCase().includes(q) && !b.label.toLowerCase().includes(q))) continue;
+      if (!this.g.smeltUnlocked(from)) { more++; continue; }
+      const d = el('div', 'r smelt', grid);
+      el('img', 'in', d).src = this.icon(a.id); el('img', '', d).src = this.icon(b.id);
+      d.title = `${a.label} → ${b.label}\nPut it in a furnace.`;
+    }
+    this.bookFoot(more);
   }
 
   describeRecipe(r) {
@@ -695,13 +774,15 @@ export class UI {
     search.addEventListener('focus', () => { this.g.input.textFocus = true; });
     search.addEventListener('blur', () => { this.g.input.textFocus = false; });
     search.addEventListener('keydown', (e) => e.stopPropagation());
+    const tabs = el('div', 'cats', panel); this.creativeCat = this.creativeCat || 'all';
+    for (const [k, lab] of CATS) { const b = el('button', k === this.creativeCat ? 'on' : '', tabs, lab); b.onmousedown = (e) => { e.stopPropagation(); this.creativeCat = k; for (const c of tabs.children) c.classList.toggle('on', c === b); render(); grid.scrollTop = 0; }; }
     const grid = el('div', 'slots', panel);
     grid.style.cssText = 'grid-template-columns:repeat(10,var(--slot-size));max-height:390px;overflow-y:auto';
     const render = () => {
-      grid.innerHTML = '';
-      const q = search.value.toLowerCase();
+      grid.innerHTML = ''; this.slotEls = this.slotEls.filter(s => s.kind !== 'creative' && s.kind !== 'trash');
+      const q = search.value.toLowerCase(), cat = this.creativeCat;
       for (const it of ITEMS) {
-        if (!it || it.hidden || (q && !it.label.toLowerCase().includes(q))) continue;
+        if (!it || it.hidden || (q ? !it.label.toLowerCase().includes(q) : cat !== 'all' && catOf(it) !== cat)) continue;
         const d = this.makeSlot(grid, { kind: 'creative', id: it.id });
         this.renderStackInto(d, { id: it.id, count: 1 });
       }

@@ -1,7 +1,7 @@
 // The player: movement physics, survival stats, damage, inventory ownership.
 import { moveWithStep, liquidState, boxCollides } from './physics.js';
 import { Inventory } from './inventory.js';
-import { ITEMS, enchLevel } from './items.js';
+import { ITEMS, I, enchLevel } from './items.js';
 import { BLOCKS, B, IS_LIQUID } from '../world/blocks.js';
 import { HEIGHT } from '../world/constants.js';
 
@@ -388,6 +388,7 @@ export class Player {
       health: this.health, food: this.food, saturation: this.saturation, air: this.air,
       inventory: this.inventory.toJSON(), armor: this.armor.toJSON(), off: this.off.toJSON(), nvOff: this.nvOff ? 1 : 0, selected: this.selected,
       gamemode: this.gamemode, spawn: this.spawn, flying: this.flying, xp: this.xp, effects: this.effects, blessings: this.blessings || [], journey: this.journey,
+      seen: this.seen ? [...this.seen].map(id => ITEMS[id] && ITEMS[id].name).filter(Boolean) : undefined,
       riding: this.riding && this.riding.persistent === true ? { kind: this.riding.kind || this.riding.type, x: this.riding.x, y: this.riding.y, z: this.riding.z } : null,
     };
   }
@@ -403,6 +404,7 @@ export class Player {
     this.xp = d.xp || 0;
     this.effects = d.effects || {};
     this.blessings = d.blessings || []; this.journey = d.journey;
+    this.seen = Array.isArray(d.seen) ? new Set(d.seen.map(n => I[n]).filter(id => id !== undefined)) : null; this._recipes = null;
     this.maxHealth = 20 + (this.blessings.includes('woolly_mammoth') ? 4 : 0);
     if (this.health <= 0) this.health = 20;
     // the mount is restored with its chunk a moment later; hold the player in place until it can be remounted

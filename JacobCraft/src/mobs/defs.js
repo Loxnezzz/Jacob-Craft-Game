@@ -96,13 +96,13 @@ export const ANIMAL_SPAWNS = {
   [BIOME.BEACH]: [['chicken', 1, 1, 2]],
 };
 export const NIGHT_SPAWNS = {
-  default: [['shambler', 12, 1, 3], ['gloomstalker', 2, 1, 1], ['cave_crawler', 4, 1, 2]],
-  [BIOME.FOREST]: [['shambler', 10, 1, 3], ['thornling', 6, 1, 2], ['cave_crawler', 3, 1, 2], ['gloomstalker', 2, 1, 1]],
-  [BIOME.BIRCH_FOREST]: [['shambler', 10, 1, 3], ['thornling', 5, 1, 2], ['gloomstalker', 2, 1, 1]],
-  [BIOME.ANCIENT_FOREST]: [['thornling', 8, 1, 3], ['shambler', 6, 1, 2], ['gloomstalker', 3, 1, 1], ['rootling', 6, 2, 4]],
-  [BIOME.TAIGA]: [['shambler', 10, 1, 3], ['thornling', 4, 1, 2], ['gloomstalker', 2, 1, 1]],
-  [BIOME.MAPLE_WOODS]: [['shambler', 9, 1, 3], ['thornling', 5, 1, 2], ['gloomstalker', 2, 1, 1]],
-  [BIOME.STARLIGHT_GROVE]: [['gloomstalker', 4, 1, 1], ['rootling', 6, 2, 3], ['shambler', 5, 1, 2]],
+  default: [['shambler', 12, 1, 3], ['gloomstalker', 0.5, 1, 1], ['cave_crawler', 4, 1, 2]],
+  [BIOME.FOREST]: [['shambler', 10, 1, 3], ['thornling', 6, 1, 2], ['cave_crawler', 3, 1, 2], ['gloomstalker', 0.5, 1, 1]],
+  [BIOME.BIRCH_FOREST]: [['shambler', 10, 1, 3], ['thornling', 5, 1, 2], ['gloomstalker', 0.5, 1, 1]],
+  [BIOME.ANCIENT_FOREST]: [['thornling', 8, 1, 3], ['shambler', 6, 1, 2], ['gloomstalker', 0.75, 1, 1], ['rootling', 6, 2, 4]],
+  [BIOME.TAIGA]: [['shambler', 10, 1, 3], ['thornling', 4, 1, 2], ['gloomstalker', 0.5, 1, 1]],
+  [BIOME.MAPLE_WOODS]: [['shambler', 9, 1, 3], ['thornling', 5, 1, 2], ['gloomstalker', 0.5, 1, 1]],
+  [BIOME.STARLIGHT_GROVE]: [['gloomstalker', 1.0, 1, 1], ['rootling', 6, 2, 3], ['shambler', 5, 1, 2]],
   [BIOME.ICE_SPIKES]: [['frost_wraith', 8, 1, 2], ['shambler', 6, 1, 3]],
   [BIOME.SWAMP]: [['mire_lurker', 8, 1, 2], ['shambler', 8, 1, 3]],
   [BIOME.DESERT]: [['dune_scorpion', 10, 1, 2], ['shambler', 6, 1, 2]],
@@ -119,7 +119,7 @@ export const DAY_SPAWNS = {
   [BIOME.VOLCANIC]: [['ember_fiend', 1, 1, 1]],
   [BIOME.ANCIENT_FOREST]: [['moss_golem', 1, 1, 1]],
 };
-export const CAVE_SPAWNS = [['shambler', 10, 1, 3], ['cave_crawler', 8, 1, 2], ['gloomstalker', 2, 1, 1]];
+export const CAVE_SPAWNS = [['shambler', 10, 1, 3], ['cave_crawler', 8, 1, 2], ['gloomstalker', 0.5, 1, 1]];
 // the newer creatures join the tables above
 export const join = (T, who, rows) => { for (const [b, ...r] of rows) (T[BIOME[b]] || (T[BIOME[b]] = [])).push([who, ...r]); };
 join(ANIMAL_SPAWNS, 'bear', [['FOREST', 2, 1, 2], ['TAIGA', 3, 1, 2], ['MAPLE_WOODS', 3, 1, 2], ['ANCIENT_FOREST', 2, 1, 1], ['MOUNTAINS', 2, 1, 2]]);

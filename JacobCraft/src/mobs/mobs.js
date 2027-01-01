@@ -1203,7 +1203,7 @@ export class MobSystem {
     const around = (p) => {
       if (p.creative && !g.spawnInCreative) return;
       const mine = g.net ? mobs.filter(e => e.distTo(p.x, p.y, p.z) < 48) : mobs;
-      if (hostile && mine.filter(e => e.def.type === 'hostile').length < 14) for (let k = 0; k < 4; k++) this.trySpawnHostile();
+      if (hostile && mine.filter(e => e.def.type === 'hostile').length < 8) for (let k = 0; k < 2; k++) this.trySpawnHostile();
       if (animal && g.entities.list.filter(e => e.type === 'mob' && e.def.type === 'animal' && e.distTo(p.x, p.y, p.z) < 80).length < 12) this.trySpawnAnimal();
       for (const s of guests) s.run(g, p);
       if (water) {
